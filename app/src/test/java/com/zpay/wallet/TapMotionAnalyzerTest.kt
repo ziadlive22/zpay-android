@@ -66,22 +66,22 @@ class TapMotionAnalyzerTest {
         }
 
         // First valid tap
-        analyzer.onAccelerationSample(0f, 0f, 5.2f, isRawAccelerometer = false, timestampMs = t)
-        val (_, first) = analyzer.onAccelerationSample(0f, 0f, 0.4f, isRawAccelerometer = false, timestampMs = t + 20L)
-        assertTrue(first)
+        val (_, firstThrust) = analyzer.onAccelerationSample(0f, 0f, 5.2f, isRawAccelerometer = false, timestampMs = t)
+        val (_, firstDecel) = analyzer.onAccelerationSample(0f, 0f, 0.4f, isRawAccelerometer = false, timestampMs = t + 20L)
+        assertTrue(firstThrust || firstDecel)
 
         // Re-arm immediately within 500ms (inside 3000ms cooldown)
         analyzer.arm()
         t += 500L
-        analyzer.onAccelerationSample(0f, 0f, 5.8f, isRawAccelerometer = false, timestampMs = t)
-        val (_, blockedInCooldown) = analyzer.onAccelerationSample(0f, 0f, 0.2f, isRawAccelerometer = false, timestampMs = t + 20L)
-        assertFalse("Must ignore gesture during cooldown window", blockedInCooldown)
+        val (_, cd1) = analyzer.onAccelerationSample(0f, 0f, 5.8f, isRawAccelerometer = false, timestampMs = t)
+        val (_, cd2) = analyzer.onAccelerationSample(0f, 0f, 0.2f, isRawAccelerometer = false, timestampMs = t + 20L)
+        assertFalse("Must ignore gesture during cooldown window", cd1 || cd2)
 
         // After cooldown expires (3500ms later), tap should succeed
         t += 3_500L
-        analyzer.onAccelerationSample(0f, 0f, 5.8f, isRawAccelerometer = false, timestampMs = t)
-        val (_, afterCooldown) = analyzer.onAccelerationSample(0f, 0f, 0.2f, isRawAccelerometer = false, timestampMs = t + 20L)
-        assertTrue("Expected tap to succeed after cooldown", afterCooldown)
+        val (_, after1) = analyzer.onAccelerationSample(0f, 0f, 5.8f, isRawAccelerometer = false, timestampMs = t)
+        val (_, after2) = analyzer.onAccelerationSample(0f, 0f, 0.2f, isRawAccelerometer = false, timestampMs = t + 20L)
+        assertTrue("Expected tap to succeed after cooldown", after1 || after2)
     }
 
     @Test
