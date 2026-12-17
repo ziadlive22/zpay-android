@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+**/build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# Keystores / Secrets
+*.jks
+*.keystore
+*.p12
+secrets.properties
+
+# Captures / Logs
+captures/
+*.log
+*.hprof
