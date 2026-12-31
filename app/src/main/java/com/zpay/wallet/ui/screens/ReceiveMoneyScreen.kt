@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,9 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,16 +35,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zpay.wallet.data.local.PaymentRequestEntity
 import com.zpay.wallet.data.model.CurrencyConverter
-import com.zpay.wallet.ui.components.DemoBadge
-import com.zpay.wallet.ui.components.GlassCard
-import com.zpay.wallet.ui.components.GradientButton
 import com.zpay.wallet.ui.components.QrCodeImage
+import com.zpay.wallet.ui.components.StatusPill
+import com.zpay.wallet.ui.components.ZPayPrimaryButton
+import com.zpay.wallet.ui.components.ZPaySecondaryButton
+import com.zpay.wallet.ui.components.ZPaySurfaceCard
 import com.zpay.wallet.ui.components.ZPayTopBar
 import com.zpay.wallet.ui.components.formatRelativeTimestamp
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.LocalZPayColors
-import com.zpay.wallet.ui.theme.SuccessGreen
-import com.zpay.wallet.ui.theme.WarningAmber
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayRadius
+import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 
 @Composable
@@ -61,7 +55,7 @@ fun ReceiveMoneyScreen(
     onSimulateFulfill: (PaymentRequestEntity) -> Unit
 ) {
     val prefs = uiState.preferences
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
@@ -72,89 +66,68 @@ fun ReceiveMoneyScreen(
 
     val qrPayload = remember(prefs.profile.username, requestedAmount) {
         val amt = requestedAmount.toDoubleOrNull()?.takeIf { it > 0 }
-        if (amt != null) {
-            "zpay://demo-pay?user=${prefs.profile.username}&amount_egp=$amt"
-        } else {
-            "zpay://demo-pay?user=${prefs.profile.username}"
-        }
+        if (amt != null) "zpay://demo-pay?user=${prefs.profile.username}&amount_egp=$amt"
+        else "zpay://demo-pay?user=${prefs.profile.username}"
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
     ) {
         ZPayTopBar(title = "Receive Money", onBack = onBack)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.xs, bottom = 80.dp),
+            verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
         ) {
             item {
-                GlassCard(contentPadding = PaddingValues(20.dp)) {
+                ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        DemoBadge("FICTIONAL zPay QR ID")
-                        QrCodeImage(payload = qrPayload, size = 210.dp)
-                        Text(
-                            text = prefs.profile.fullName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = prefs.profile.username,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = CyanAccent
-                        )
+                        StatusPill("Simulated zPay QR", tokens.textSecondary)
+                        QrCodeImage(payload = qrPayload, size = 200.dp)
+                        Text(prefs.profile.fullName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
+                        Text(prefs.profile.username, style = MaterialTheme.typography.bodyMedium, color = tokens.accentInteractive)
                         if (copiedNotice) {
-                            Text("Copied zPay handle to clipboard!", color = SuccessGreen, style = MaterialTheme.typography.labelMedium)
+                            Text("Copied handle to clipboard", color = tokens.success, style = MaterialTheme.typography.labelSmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
+                            ZPaySecondaryButton(
+                                text = "Copy ID",
+                                icon = Icons.Rounded.ContentCopy,
                                 onClick = {
                                     clipboard.setText(AnnotatedString(prefs.profile.username))
                                     copiedNotice = true
                                 },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Copy ID")
-                            }
-                            OutlinedButton(
+                                modifier = Modifier.weight(1f)
+                            )
+                            ZPaySecondaryButton(
+                                text = "Share",
+                                icon = Icons.Rounded.Share,
                                 onClick = {
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "Pay me on zPay Demo (${prefs.profile.username}): $qrPayload"
-                                        )
+                                        putExtra(Intent.EXTRA_TEXT, "Pay me on zPay Demo (${prefs.profile.username}): $qrPayload")
                                     }
                                     context.startActivity(Intent.createChooser(shareIntent, "Share zPay Request"))
                                 },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Rounded.Share, null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Share")
-                            }
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
             }
 
-            // Payment Request Generator
             item {
-                GlassCard {
+                ZPaySurfaceCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Create Payment Request", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Create Payment Request", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
                         OutlinedTextField(
                             value = requestedAmount,
                             onValueChange = { requestedAmount = it },
@@ -162,7 +135,7 @@ fun ReceiveMoneyScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(ZPayRadius.md)
                         )
                         OutlinedTextField(
                             value = payerLabel,
@@ -170,7 +143,7 @@ fun ReceiveMoneyScreen(
                             label = { Text("From (Optional Name / @handle)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(ZPayRadius.md)
                         )
                         OutlinedTextField(
                             value = requestNote,
@@ -178,13 +151,13 @@ fun ReceiveMoneyScreen(
                             label = { Text("Note") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(ZPayRadius.md)
                         )
-                        GradientButton(
-                            text = "Generate Payment Request",
+                        ZPayPrimaryButton(
+                            text = "Generate Request",
                             enabled = (requestedAmount.toDoubleOrNull() ?: 0.0) > 0.0,
                             onClick = {
-                                val amt = requestedAmount.toDoubleOrNull() ?: return@GradientButton
+                                val amt = requestedAmount.toDoubleOrNull() ?: return@ZPayPrimaryButton
                                 onCreateRequest(payerLabel, amt, requestNote)
                                 requestedAmount = ""
                                 payerLabel = ""
@@ -197,30 +170,30 @@ fun ReceiveMoneyScreen(
             }
 
             item {
-                Text("Payment Request History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Request History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
             }
 
             items(uiState.paymentRequests) { req ->
-                GlassCard(contentPadding = PaddingValues(14.dp)) {
+                ZPaySurfaceCard(contentPadding = PaddingValues(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(req.payerLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(req.note, style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
+                            Text(req.payerLabel, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                            Text(req.note, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
                             Text(
                                 "${CurrencyConverter.format(req.amountEgp, prefs.selectedCurrency)} • ${formatRelativeTimestamp(req.createdAtMillis)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = CyanAccent
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = tokens.textTertiary
                             )
                         }
                         if (req.isPaid) {
-                            DemoBadge("PAID", SuccessGreen)
+                            StatusPill("Paid", tokens.success)
                         } else {
                             TextButton(onClick = { onSimulateFulfill(req) }) {
-                                Text("Simulate Paid", color = WarningAmber)
+                                Text("Simulate Paid", color = tokens.accentInteractive)
                             }
                         }
                     }

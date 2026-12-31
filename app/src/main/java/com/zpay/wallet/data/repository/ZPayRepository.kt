@@ -576,8 +576,12 @@ class ZPayRepository(
     suspend fun setThemeMode(mode: ThemeMode) = preferencesManager.setThemeMode(mode)
     suspend fun setLanguage(language: AppLanguage) = preferencesManager.setLanguage(language)
     suspend fun setTapSensitivity(sensitivity: TapSensitivity) = preferencesManager.setTapSensitivity(sensitivity)
+    suspend fun setTapSmoothing(smoothing: com.zpay.wallet.data.model.TapSmoothing) = preferencesManager.setTapSmoothing(smoothing)
+    suspend fun setInvertTapAxis(inverted: Boolean) = preferencesManager.setInvertTapAxis(inverted)
     suspend fun setHapticFeedback(enabled: Boolean) = preferencesManager.setHapticFeedback(enabled)
     suspend fun setNotificationsEnabled(enabled: Boolean) = preferencesManager.setNotificationsEnabled(enabled)
+    suspend fun setReducedTransparency(enabled: Boolean) = preferencesManager.setReducedTransparency(enabled)
+    suspend fun setReducedMotion(enabled: Boolean) = preferencesManager.setReducedMotion(enabled)
 
     private suspend fun addNotification(title: String, message: String, type: NotificationType) {
         val prefs = preferences.first()

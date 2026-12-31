@@ -33,15 +33,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zpay.wallet.data.model.NotificationType
-import com.zpay.wallet.ui.components.GlassCard
+import com.zpay.wallet.ui.components.ZPaySurfaceCard
 import com.zpay.wallet.ui.components.ZPayTopBar
 import com.zpay.wallet.ui.components.formatRelativeTimestamp
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.ElectricViolet
-import com.zpay.wallet.ui.theme.ErrorRed
-import com.zpay.wallet.ui.theme.LocalZPayColors
-import com.zpay.wallet.ui.theme.SuccessGreen
-import com.zpay.wallet.ui.theme.WarningAmber
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 
 @Composable
@@ -51,12 +47,12 @@ fun NotificationsScreen(
     onMarkRead: (String) -> Unit,
     onMarkAllRead: () -> Unit
 ) {
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
     ) {
         ZPayTopBar(
@@ -65,7 +61,7 @@ fun NotificationsScreen(
             trailing = {
                 if (uiState.unreadNotificationCount > 0) {
                     TextButton(onClick = onMarkAllRead) {
-                        Text("Mark all read", color = CyanAccent)
+                        Text("Mark all read", color = tokens.accentInteractive)
                     }
                 }
             }
@@ -73,34 +69,34 @@ fun NotificationsScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.xs, bottom = 80.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(uiState.notifications, key = { it.id }) { notif ->
                 val (icon, tint) = when (notif.notifType) {
-                    NotificationType.PAYMENT_SUCCESS -> Icons.Rounded.CheckCircle to SuccessGreen
-                    NotificationType.PAYMENT_FAILED -> Icons.Rounded.ErrorOutline to ErrorRed
-                    NotificationType.INCOMING_TRANSFER -> Icons.Rounded.MoveToInbox to CyanAccent
-                    NotificationType.PAYMENT_REQUEST -> Icons.Rounded.RequestQuote to WarningAmber
-                    NotificationType.ACCOUNT_ACTIVITY -> Icons.Rounded.AccountCircle to ElectricViolet
+                    NotificationType.PAYMENT_SUCCESS -> Icons.Rounded.CheckCircle to tokens.success
+                    NotificationType.PAYMENT_FAILED -> Icons.Rounded.ErrorOutline to tokens.error
+                    NotificationType.INCOMING_TRANSFER -> Icons.Rounded.MoveToInbox to tokens.accentInteractive
+                    NotificationType.PAYMENT_REQUEST -> Icons.Rounded.RequestQuote to tokens.warning
+                    NotificationType.ACCOUNT_ACTIVITY -> Icons.Rounded.AccountCircle to tokens.textSecondary
                 }
 
-                GlassCard(
+                ZPaySurfaceCard(
                     onClick = { if (!notif.isRead) onMarkRead(notif.id) },
                     contentPadding = PaddingValues(14.dp)
                 ) {
                     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(tint.copy(alpha = 0.16f)),
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(tokens.surfaceSubtle),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(icon, null, tint = tint)
+                            Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
                         }
                         Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -109,17 +105,18 @@ fun NotificationsScreen(
                                 Text(
                                     notif.title,
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = if (notif.isRead) FontWeight.Medium else FontWeight.Bold
+                                    color = tokens.textPrimary,
+                                    fontWeight = if (notif.isRead) FontWeight.Normal else FontWeight.SemiBold
                                 )
                                 if (!notif.isRead) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(CyanAccent))
+                                    Box(Modifier.size(7.dp).clip(CircleShape).background(tokens.accentInteractive))
                                 }
                             }
-                            Text(notif.message, style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
+                            Text(notif.message, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
                             Text(
                                 formatRelativeTimestamp(notif.timestampMillis),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = zColors.mutedText
+                                color = tokens.textTertiary
                             )
                         }
                     }

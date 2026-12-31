@@ -12,6 +12,7 @@ import com.zpay.wallet.data.model.AppLanguage
 import com.zpay.wallet.data.model.AppPreferences
 import com.zpay.wallet.data.model.Currency
 import com.zpay.wallet.data.model.TapSensitivity
+import com.zpay.wallet.data.model.TapSmoothing
 import com.zpay.wallet.data.model.ThemeMode
 import com.zpay.wallet.data.model.UserProfile
 import kotlinx.coroutines.flow.Flow
@@ -33,8 +34,12 @@ class PreferencesManager(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LANGUAGE = stringPreferencesKey("language")
         val TAP_SENSITIVITY = stringPreferencesKey("tap_sensitivity")
+        val TAP_SMOOTHING = stringPreferencesKey("tap_smoothing")
+        val INVERT_TAP_AXIS = booleanPreferencesKey("invert_tap_axis")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val REDUCED_TRANSPARENCY = booleanPreferencesKey("reduced_transparency")
+        val REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
         val MONTHLY_BUDGET_EGP = doublePreferencesKey("monthly_budget_egp")
         val FULL_NAME = stringPreferencesKey("full_name")
         val USERNAME = stringPreferencesKey("username")
@@ -63,8 +68,14 @@ class PreferencesManager(private val context: Context) {
             tapSensitivity = runCatching {
                 TapSensitivity.valueOf(prefs[Keys.TAP_SENSITIVITY] ?: TapSensitivity.MEDIUM.name)
             }.getOrDefault(TapSensitivity.MEDIUM),
+            tapSmoothing = runCatching {
+                TapSmoothing.valueOf(prefs[Keys.TAP_SMOOTHING] ?: TapSmoothing.BALANCED.name)
+            }.getOrDefault(TapSmoothing.BALANCED),
+            invertTapAxis = prefs[Keys.INVERT_TAP_AXIS] ?: false,
             hapticFeedbackEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+            reducedTransparency = prefs[Keys.REDUCED_TRANSPARENCY] ?: false,
+            reducedMotion = prefs[Keys.REDUCED_MOTION] ?: false,
             monthlyBudgetEgp = prefs[Keys.MONTHLY_BUDGET_EGP] ?: 15000.0,
             profile = UserProfile(
                 fullName = prefs[Keys.FULL_NAME] ?: "Ziad Hassan",
@@ -133,12 +144,28 @@ class PreferencesManager(private val context: Context) {
         context.zPayDataStore.edit { it[Keys.TAP_SENSITIVITY] = sensitivity.name }
     }
 
+    suspend fun setTapSmoothing(smoothing: TapSmoothing) {
+        context.zPayDataStore.edit { it[Keys.TAP_SMOOTHING] = smoothing.name }
+    }
+
+    suspend fun setInvertTapAxis(inverted: Boolean) {
+        context.zPayDataStore.edit { it[Keys.INVERT_TAP_AXIS] = inverted }
+    }
+
     suspend fun setHapticFeedback(enabled: Boolean) {
         context.zPayDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
         context.zPayDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    suspend fun setReducedTransparency(enabled: Boolean) {
+        context.zPayDataStore.edit { it[Keys.REDUCED_TRANSPARENCY] = enabled }
+    }
+
+    suspend fun setReducedMotion(enabled: Boolean) {
+        context.zPayDataStore.edit { it[Keys.REDUCED_MOTION] = enabled }
     }
 
     suspend fun updateProfile(fullName: String, username: String, email: String, phone: String) {

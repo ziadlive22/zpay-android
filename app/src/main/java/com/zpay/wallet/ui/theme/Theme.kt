@@ -17,81 +17,149 @@ import androidx.core.view.WindowCompat
 import com.zpay.wallet.data.model.ThemeMode
 
 @Immutable
-data class ZPayExtendedColors(
-    val glassSurface: Color,
-    val glassBorder: Color,
-    val cardElevated: Color,
-    val mutedText: Color,
+data class ZPayTokens(
+    val bgPrimary: Color,
+    val bgSecondary: Color,
+    val surfaceElevated: Color,
+    val surfaceSubtle: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textTertiary: Color,
+    val accentPrimary: Color,
+    val accentPrimaryContent: Color,
+    val accentInteractive: Color,
+    val borderSubtle: Color,
+    val separator: Color,
     val success: Color,
-    val error: Color,
     val warning: Color,
-    val cyan: Color,
-    val violet: Color,
-    val isDark: Boolean
+    val error: Color,
+    // Liquid Glass Optical Material Tokens (for floating controls & navigation ONLY)
+    val glassFillRegular: Color,
+    val glassFillClear: Color,
+    val glassFillOpaqueFallback: Color,
+    val glassHighlightStart: Color,
+    val glassHighlightEnd: Color,
+    val glassInnerSpecular: Color,
+    val glassBorder: Color,
+    val glassShadow: Color,
+    val isDark: Boolean,
+    val reducedTransparency: Boolean,
+    val reducedMotion: Boolean
 )
 
-val LocalZPayColors = staticCompositionLocalOf {
-    ZPayExtendedColors(
-        glassSurface = DeepNavy.copy(alpha = 0.88f),
-        glassBorder = CardBorderDark,
-        cardElevated = SlateNavy,
-        mutedText = MutedGrey,
-        success = SuccessGreen,
-        error = ErrorRed,
-        warning = WarningAmber,
-        cyan = CyanAccent,
-        violet = ElectricViolet,
-        isDark = true
-    )
+val LocalZPayTokens = staticCompositionLocalOf {
+    darkTokens(reducedTransparency = false, reducedMotion = false)
 }
 
+private fun darkTokens(reducedTransparency: Boolean, reducedMotion: Boolean) = ZPayTokens(
+    bgPrimary = ObsidianBackground,
+    bgSecondary = ObsidianSurface,
+    surfaceElevated = ObsidianElevated,
+    surfaceSubtle = ObsidianSubtle,
+    textPrimary = DarkTextPrimary,
+    textSecondary = DarkTextSecondary,
+    textTertiary = DarkTextTertiary,
+    accentPrimary = DarkTextPrimary,
+    accentPrimaryContent = ObsidianBackground,
+    accentInteractive = JadeAccentDark,
+    borderSubtle = ObsidianBorder,
+    separator = ObsidianSeparator,
+    success = JadeAccentDark,
+    warning = OchreWarningDark,
+    error = CrimsonErrorDark,
+    glassFillRegular = Color(0xCC181B21),
+    glassFillClear = Color(0x7814171D),
+    glassFillOpaqueFallback = Color(0xF7191C22),
+    glassHighlightStart = Color(0x52FFFFFF),
+    glassHighlightEnd = Color(0x0DFFFFFF),
+    glassInnerSpecular = Color(0x2EFFFFFF),
+    glassBorder = Color(0x29FFFFFF),
+    glassShadow = Color(0x8A000000),
+    isDark = true,
+    reducedTransparency = reducedTransparency,
+    reducedMotion = reducedMotion
+)
+
+private fun lightTokens(reducedTransparency: Boolean, reducedMotion: Boolean) = ZPayTokens(
+    bgPrimary = AlabasterBackground,
+    bgSecondary = AlabasterSubtle,
+    surfaceElevated = AlabasterElevated,
+    surfaceSubtle = AlabasterSubtle,
+    textPrimary = LightTextPrimary,
+    textSecondary = LightTextSecondary,
+    textTertiary = LightTextTertiary,
+    accentPrimary = LightTextPrimary,
+    accentPrimaryContent = Color.White,
+    accentInteractive = JadeAccentLight,
+    borderSubtle = AlabasterBorder,
+    separator = AlabasterSeparator,
+    success = JadeAccentLight,
+    warning = OchreWarningLight,
+    error = CrimsonErrorLight,
+    glassFillRegular = Color(0xCCFFFFFF),
+    glassFillClear = Color(0x8CFFFFFF),
+    glassFillOpaqueFallback = Color(0xFAFFFFFF),
+    glassHighlightStart = Color(0xE6FFFFFF),
+    glassHighlightEnd = Color(0x26FFFFFF),
+    glassInnerSpecular = Color(0xB3FFFFFF),
+    glassBorder = Color(0x24101318),
+    glassShadow = Color(0x1F101318),
+    isDark = false,
+    reducedTransparency = reducedTransparency,
+    reducedMotion = reducedMotion
+)
+
 private val DarkColorScheme = darkColorScheme(
-    primary = ElectricViolet,
-    onPrimary = PureWhite,
-    primaryContainer = ElectricVioletDark,
-    onPrimaryContainer = PureWhite,
-    secondary = CyanAccent,
-    onSecondary = MidnightNavy,
-    secondaryContainer = SlateNavy,
-    onSecondaryContainer = CyanAccent,
-    tertiary = SuccessGreen,
-    onTertiary = MidnightNavy,
-    background = MidnightNavy,
-    onBackground = PureWhite,
-    surface = DeepNavy,
-    onSurface = PureWhite,
-    surfaceVariant = SlateNavy,
-    onSurfaceVariant = MutedGrey,
-    outline = CardBorderDark,
-    error = ErrorRed,
-    onError = PureWhite
+    primary = DarkTextPrimary,
+    onPrimary = ObsidianBackground,
+    primaryContainer = ObsidianSubtle,
+    onPrimaryContainer = DarkTextPrimary,
+    secondary = JadeAccentDark,
+    onSecondary = ObsidianBackground,
+    secondaryContainer = Color(0xFF132920),
+    onSecondaryContainer = JadeAccentDark,
+    tertiary = OchreWarningDark,
+    onTertiary = ObsidianBackground,
+    background = ObsidianBackground,
+    onBackground = DarkTextPrimary,
+    surface = ObsidianSurface,
+    onSurface = DarkTextPrimary,
+    surfaceVariant = ObsidianSubtle,
+    onSurfaceVariant = DarkTextSecondary,
+    outline = ObsidianBorder,
+    outlineVariant = ObsidianSeparator,
+    error = CrimsonErrorDark,
+    onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = ElectricViolet,
-    onPrimary = PureWhite,
-    primaryContainer = ElectricViolet.copy(alpha = 0.14f),
-    onPrimaryContainer = ElectricVioletDark,
-    secondary = CyanAccent,
-    onSecondary = MidnightNavy,
-    secondaryContainer = CyanAccent.copy(alpha = 0.18f),
-    onSecondaryContainer = MidnightNavy,
-    tertiary = SuccessGreen,
-    onTertiary = MidnightNavy,
-    background = LightBackground,
-    onBackground = LightOnBackground,
-    surface = LightSurface,
-    onSurface = LightOnBackground,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightMutedText,
-    outline = LightBorder,
-    error = ErrorRed,
-    onError = PureWhite
+    primary = LightTextPrimary,
+    onPrimary = Color.White,
+    primaryContainer = AlabasterSubtle,
+    onPrimaryContainer = LightTextPrimary,
+    secondary = JadeAccentLight,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE3F4EC),
+    onSecondaryContainer = JadeAccentLight,
+    tertiary = OchreWarningLight,
+    onTertiary = Color.White,
+    background = AlabasterBackground,
+    onBackground = LightTextPrimary,
+    surface = AlabasterSurface,
+    onSurface = LightTextPrimary,
+    surfaceVariant = AlabasterSubtle,
+    onSurfaceVariant = LightTextSecondary,
+    outline = AlabasterBorder,
+    outlineVariant = AlabasterSeparator,
+    error = CrimsonErrorLight,
+    onError = Color.White
 )
 
 @Composable
 fun ZPayTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
+    reducedTransparency: Boolean = false,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -101,32 +169,10 @@ fun ZPayTheme(
     }
 
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val extendedColors = if (darkTheme) {
-        ZPayExtendedColors(
-            glassSurface = DeepNavy.copy(alpha = 0.88f),
-            glassBorder = CardBorderDark,
-            cardElevated = SlateNavy,
-            mutedText = MutedGrey,
-            success = SuccessGreen,
-            error = ErrorRed,
-            warning = WarningAmber,
-            cyan = CyanAccent,
-            violet = ElectricViolet,
-            isDark = true
-        )
+    val tokens = if (darkTheme) {
+        darkTokens(reducedTransparency, reducedMotion)
     } else {
-        ZPayExtendedColors(
-            glassSurface = LightSurface.copy(alpha = 0.94f),
-            glassBorder = LightBorder,
-            cardElevated = LightSurfaceVariant,
-            mutedText = LightMutedText,
-            success = Color(0xFF15A874),
-            error = Color(0xFFE03E52),
-            warning = Color(0xFFD98A1C),
-            cyan = Color(0xFF0EA5C6),
-            violet = ElectricViolet,
-            isDark = false
-        )
+        lightTokens(reducedTransparency, reducedMotion)
     }
 
     val view = LocalView.current
@@ -143,7 +189,7 @@ fun ZPayTheme(
         }
     }
 
-    CompositionLocalProvider(LocalZPayColors provides extendedColors) {
+    CompositionLocalProvider(LocalZPayTokens provides tokens) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ZPayTypography,

@@ -1,14 +1,7 @@
 package com.zpay.wallet.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,10 +37,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,9 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,18 +57,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.zpay.wallet.ui.components.DemoBadge
-import com.zpay.wallet.ui.components.GlassCard
-import com.zpay.wallet.ui.components.GradientButton
 import com.zpay.wallet.ui.components.PinPad
+import com.zpay.wallet.ui.components.StatusPill
 import com.zpay.wallet.ui.components.ZPayLogo
+import com.zpay.wallet.ui.components.ZPayPrimaryButton
+import com.zpay.wallet.ui.components.ZPaySecondaryButton
+import com.zpay.wallet.ui.components.ZPaySurfaceCard
 import com.zpay.wallet.ui.components.ZPayTopBar
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.ElectricViolet
-import com.zpay.wallet.ui.theme.ErrorRed
-import com.zpay.wallet.ui.theme.LocalZPayColors
-import com.zpay.wallet.ui.theme.PureWhite
-import com.zpay.wallet.ui.theme.SuccessGreen
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayRadius
+import com.zpay.wallet.ui.theme.ZPaySpacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -92,20 +77,11 @@ fun SplashScreen(
     onNavigateToWelcome: () -> Unit,
     onNavigateToMain: () -> Unit
 ) {
-    val infinite = rememberInfiniteTransition(label = "splash")
-    val pulse by infinite.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
-    )
+    val tokens = LocalZPayTokens.current
 
     LaunchedEffect(isReady, isLoggedIn) {
         if (isReady) {
-            delay(1300)
+            delay(if (tokens.reducedMotion) 400 else 1000)
             if (isLoggedIn) onNavigateToMain() else onNavigateToWelcome()
         }
     }
@@ -113,34 +89,23 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.background,
-                        Color(0xFF141B38),
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            ),
+            .background(tokens.bgPrimary),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            ZPayLogo(size = 92.dp, modifier = Modifier.scale(pulse))
-            Spacer(Modifier.height(22.dp))
+            ZPayLogo(size = 80.dp)
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = "zPay",
-                style = MaterialTheme.typography.displayLarge,
-                color = PureWhite,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.displayMedium,
+                color = tokens.textPrimary
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = "Money, simplified.",
-                style = MaterialTheme.typography.titleMedium,
-                color = CyanAccent
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.textSecondary
             )
-            Spacer(Modifier.height(18.dp))
-            DemoBadge(label = "SIMULATED FINTECH WALLET")
         }
     }
 }
@@ -151,13 +116,13 @@ fun WelcomeScreen(
     onSignIn: () -> Unit,
     onQuickDemoLogin: () -> Unit
 ) {
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
-            .padding(24.dp),
+            .padding(ZPaySpacing.xl),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
@@ -166,69 +131,64 @@ fun WelcomeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ZPayLogo(size = 40.dp)
+                ZPayLogo(size = 38.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("zPay", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("zPay", style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
             }
-            DemoBadge("LOCAL DEMO")
+            StatusPill("Local Demo", tokens.textSecondary)
         }
 
-        Column(horizontalAlignment = Alignment.Start) {
+        Column(verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)) {
             Text(
-                text = "Your next-gen\ndigital wallet,\nsimplified.",
+                text = "Precision money,\nsimplified.",
                 style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = tokens.textPrimary
             )
-            Spacer(Modifier.height(14.dp))
             Text(
-                text = "Experience simulated multi-currency balances, virtual cards, instant transfers, and motion-powered zPay Tap payments — 100% locally simulated.",
+                text = "Manage simulated EGP, USD, and EUR balances, virtual cards, instant transfers, and motion-powered zPay Tap payments — entirely locally.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = zColors.mutedText
+                color = tokens.textSecondary
             )
-            Spacer(Modifier.height(24.dp))
-            GlassCard(contentPadding = PaddingValues(16.dp)) {
+            ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.md)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(ElectricViolet.copy(alpha = 0.2f)),
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(tokens.accentInteractive.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Contactless, null, tint = CyanAccent)
+                        Icon(Icons.Rounded.Contactless, null, tint = tokens.accentInteractive, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Safe Sandbox Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Safe Simulation Sandbox", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
                         Text(
                             "No real bank accounts, cards, or NFC charges are ever used.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = zColors.mutedText
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.textSecondary
                         )
                     }
                 }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            GradientButton(
-                text = "Explore Features",
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ZPayPrimaryButton(
+                text = "Get Started",
                 onClick = onGetStarted,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedButton(
+            ZPaySecondaryButton(
+                text = "Sign In",
                 onClick = onSignIn,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, zColors.glassBorder)
-            ) {
-                Text("Sign In to Demo Account", style = MaterialTheme.typography.labelLarge)
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
             TextButton(
                 onClick = onQuickDemoLogin,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Continue Instantly as @ziad.zpay", color = CyanAccent)
+                Text("Continue as @ziad.zpay", color = tokens.accentInteractive)
             }
         }
     }
@@ -237,8 +197,7 @@ fun WelcomeScreen(
 private data class IntroSlide(
     val title: String,
     val description: String,
-    val icon: ImageVector,
-    val accent: Color
+    val icon: ImageVector
 )
 
 @Composable
@@ -250,41 +209,37 @@ fun IntroSlidesScreen(
         listOf(
             IntroSlide(
                 title = "Multi-Currency Wallet",
-                description = "Track simulated EGP, USD, and EUR balances with instant demo conversion rates and detailed receipts.",
-                icon = Icons.Rounded.AccountBalanceWallet,
-                accent = ElectricViolet
+                description = "Track simulated EGP, USD, and EUR balances with consistent demo FX rates and instant receipts.",
+                icon = Icons.Rounded.AccountBalanceWallet
             ),
             IntroSlide(
-                title = "zPay Tap Motion Pay",
-                description = "Use your phone's gyroscope and accelerometer to simulate contactless payments with haptic confirmation.",
-                icon = Icons.Rounded.Contactless,
-                accent = CyanAccent
+                title = "Calibrated zPay Tap",
+                description = "Fuses your gyroscope and accelerometer with zero-bias calibration to simulate contactless payments.",
+                icon = Icons.Rounded.Contactless
             ),
             IntroSlide(
                 title = "Virtual Debit Cards",
-                description = "Switch between designer virtual demo cards, reveal credentials securely, and freeze or unfreeze in one tap.",
-                icon = Icons.Rounded.CreditCard,
-                accent = SuccessGreen
+                description = "Switch between matte virtual demo cards, reveal credentials safely, and freeze or unfreeze anytime.",
+                icon = Icons.Rounded.CreditCard
             ),
             IntroSlide(
-                title = "Live Spending Analytics",
-                description = "Watch your weekly trends, category breakdowns, and monthly budget update live with every simulated payment.",
-                icon = Icons.Rounded.Insights,
-                accent = ElectricViolet
+                title = "Live Spending Insights",
+                description = "Weekly trends, category breakdowns, and monthly budgets update immediately with every transaction.",
+                icon = Icons.Rounded.Insights
             )
         )
     }
 
     val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
-            .padding(24.dp),
+            .padding(ZPaySpacing.xl),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
@@ -292,16 +247,13 @@ fun IntroSlidesScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ZPayLogo(size = 36.dp)
+            ZPayLogo(size = 34.dp)
             TextButton(onClick = onSignIn) {
-                Text("Skip", color = zColors.mutedText)
+                Text("Skip", color = tokens.textSecondary)
             }
         }
 
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.weight(1f)
-        ) { page ->
+        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
             val slide = slides[page]
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -310,32 +262,28 @@ fun IntroSlidesScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(136.dp)
+                        .size(104.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(slide.accent.copy(alpha = 0.28f), Color.Transparent)
-                            )
-                        )
-                        .border(1.5.dp, slide.accent.copy(alpha = 0.5f), CircleShape),
+                        .background(tokens.surfaceElevated)
+                        .border(1.dp, tokens.borderSubtle, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(slide.icon, contentDescription = null, tint = slide.accent, modifier = Modifier.size(60.dp))
+                    Icon(slide.icon, contentDescription = null, tint = tokens.accentInteractive, modifier = Modifier.size(44.dp))
                 }
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(28.dp))
                 Text(
                     text = slide.title,
                     style = MaterialTheme.typography.headlineLarge,
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = tokens.textPrimary
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = slide.description,
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
-                    color = zColors.mutedText,
-                    modifier = Modifier.padding(horizontal = 12.dp)
+                    color = tokens.textSecondary,
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
         }
@@ -346,29 +294,29 @@ fun IntroSlidesScreen(
                     val active = pagerState.currentPage == idx
                     Box(
                         modifier = Modifier
-                            .height(8.dp)
-                            .width(if (active) 28.dp else 8.dp)
+                            .height(6.dp)
+                            .width(if (active) 24.dp else 6.dp)
                             .clip(CircleShape)
-                            .background(if (active) CyanAccent else zColors.glassBorder)
+                            .background(if (active) tokens.textPrimary else tokens.borderSubtle)
                     )
                 }
             }
             Spacer(Modifier.height(24.dp))
             if (pagerState.currentPage < slides.lastIndex) {
-                GradientButton(
-                    text = "Next",
+                ZPayPrimaryButton(
+                    text = "Continue",
                     onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                GradientButton(
+                ZPayPrimaryButton(
                     text = "Create Demo Account",
                     onClick = onCreateAccount,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onSignIn) {
-                    Text("Already have a demo account? Sign In", color = CyanAccent)
+                    Text("Already have an account? Sign In", color = tokens.accentInteractive)
                 }
             }
         }
@@ -386,27 +334,23 @@ fun SignInScreen(
     var password by remember { mutableStateOf("DemoPass123!") }
     var passwordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
         ZPayTopBar(title = "Sign In", onBack = onBack)
 
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            DemoBadge("LOCAL MOCK AUTHENTICATION")
+        Column(modifier = Modifier.padding(ZPaySpacing.xl), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("Welcome back", style = MaterialTheme.typography.displayMedium, color = tokens.textPrimary)
             Text(
-                text = "Welcome back",
-                style = MaterialTheme.typography.displayMedium
-            )
-            Text(
-                text = "Sign in to your remembered local zPay demo wallet. Never enter real banking passwords.",
+                text = "Sign in to your local demo wallet. Never enter real banking credentials.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = zColors.mutedText
+                color = tokens.textSecondary
             )
 
             OutlinedTextField(
@@ -415,11 +359,7 @@ fun SignInScreen(
                 label = { Text("Demo Email or @username") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CyanAccent,
-                    unfocusedBorderColor = zColors.glassBorder
-                )
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
 
             OutlinedTextField(
@@ -437,25 +377,19 @@ fun SignInScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CyanAccent,
-                    unfocusedBorderColor = zColors.glassBorder
-                )
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
 
             if (errorMessage != null) {
-                Text(errorMessage!!, color = ErrorRed, style = MaterialTheme.typography.bodyMedium)
+                Text(errorMessage!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            GradientButton(
+            ZPayPrimaryButton(
                 text = "Sign In",
                 onClick = {
                     when {
-                        email.isBlank() || (!email.contains("@")) ->
-                            errorMessage = "Enter a valid demo email or @username."
-                        password.length < 6 ->
-                            errorMessage = "Demo password must be at least 6 characters."
+                        email.isBlank() || !email.contains("@") -> errorMessage = "Enter a valid demo email or @username."
+                        password.length < 6 -> errorMessage = "Demo password must be at least 6 characters."
                         else -> onSignInSuccess()
                     }
                 },
@@ -467,9 +401,9 @@ fun SignInScreen(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("New to zPay?", color = zColors.mutedText, style = MaterialTheme.typography.bodyMedium)
+                Text("New to zPay?", color = tokens.textSecondary, style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = onGoToCreateAccount) {
-                    Text("Create Account", color = CyanAccent)
+                    Text("Create Account", color = tokens.accentInteractive)
                 }
             }
         }
@@ -488,20 +422,19 @@ fun CreateAccountScreen(
     var password by remember { mutableStateOf("DemoPass123!") }
     var passwordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
         ZPayTopBar(title = "Create Account", onBack = onBack)
 
-        Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            DemoBadge("FICTIONAL DEMO PROFILE")
-            Text("Set up your zPay ID", style = MaterialTheme.typography.headlineLarge)
+        Column(modifier = Modifier.padding(ZPaySpacing.xl), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Create your demo ID", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
 
             OutlinedTextField(
                 value = fullName,
@@ -509,7 +442,7 @@ fun CreateAccountScreen(
                 label = { Text("Full Name") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
             OutlinedTextField(
                 value = username,
@@ -517,7 +450,7 @@ fun CreateAccountScreen(
                 label = { Text("zPay Username") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
             OutlinedTextField(
                 value = email,
@@ -526,7 +459,7 @@ fun CreateAccountScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
             OutlinedTextField(
                 value = phone,
@@ -535,7 +468,7 @@ fun CreateAccountScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
             OutlinedTextField(
                 value = password,
@@ -552,15 +485,15 @@ fun CreateAccountScreen(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
 
             if (errorMessage != null) {
-                Text(errorMessage!!, color = ErrorRed, style = MaterialTheme.typography.bodyMedium)
+                Text(errorMessage!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            Spacer(Modifier.height(6.dp))
-            GradientButton(
+            Spacer(Modifier.height(4.dp))
+            ZPayPrimaryButton(
                 text = "Create Demo Account",
                 onClick = {
                     when {
@@ -583,43 +516,39 @@ fun AccountConfirmationScreen(
     username: String,
     onContinueToPin: () -> Unit
 ) {
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
-            .padding(24.dp),
+            .padding(ZPaySpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(84.dp)
                     .clip(CircleShape)
-                    .background(SuccessGreen.copy(alpha = 0.16f))
-                    .border(2.dp, SuccessGreen, CircleShape),
+                    .background(tokens.success.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.CheckCircle, null, tint = SuccessGreen, modifier = Modifier.size(54.dp))
+                Icon(Icons.Rounded.CheckCircle, null, tint = tokens.success, modifier = Modifier.size(44.dp))
             }
-            Spacer(Modifier.height(24.dp))
-            Text("Account Ready!", style = MaterialTheme.typography.displayMedium)
+            Spacer(Modifier.height(22.dp))
+            Text("Account Ready", style = MaterialTheme.typography.displayMedium, color = tokens.textPrimary)
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Welcome, $fullName ($username).\nYour local demo wallet is initialized with E£24,850.75 in simulated funds.",
+                text = "Welcome, $fullName ($username).\nYour local demo wallet is funded with E£24,850.75 in simulated balance.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = zColors.mutedText,
+                color = tokens.textSecondary,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(16.dp))
-            DemoBadge("SIMULATED WALLET READY", SuccessGreen)
         }
-
-        GradientButton(
-            text = "Set Up 4-Digit Demo PIN",
+        ZPayPrimaryButton(
+            text = "Set 4-Digit Demo PIN",
             onClick = onContinueToPin,
             modifier = Modifier.fillMaxWidth()
         )
@@ -635,42 +564,39 @@ fun PinSetupScreen(
     var confirmPin by remember { mutableStateOf("") }
     var isConfirmStep by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
     ) {
-        ZPayTopBar(title = "Demo PIN Setup", onBack = onBack)
+        ZPayTopBar(title = "Demo PIN", onBack = onBack)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = ZPaySpacing.xl, vertical = ZPaySpacing.md),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = if (!isConfirmStep) "Create a 4-digit PIN" else "Confirm your PIN",
-                    style = MaterialTheme.typography.headlineLarge
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = tokens.textPrimary
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = if (!isConfirmStep) {
-                        "Used to confirm simulated transfers inside zPay."
-                    } else {
-                        "Re-enter the same 4 digits to confirm."
-                    },
+                    text = if (!isConfirmStep) "Used to authorize simulated transfers." else "Re-enter the same 4 digits.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = zColors.mutedText,
+                    color = tokens.textSecondary,
                     textAlign = TextAlign.Center
                 )
                 if (errorText != null) {
                     Spacer(Modifier.height(8.dp))
-                    Text(errorText!!, color = ErrorRed, style = MaterialTheme.typography.bodyMedium)
+                    Text(errorText!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -681,17 +607,14 @@ fun PinSetupScreen(
                     if (!isConfirmStep) {
                         if (firstPin.length < 4) {
                             firstPin += digit
-                            if (firstPin.length == 4) {
-                                isConfirmStep = true
-                            }
+                            if (firstPin.length == 4) isConfirmStep = true
                         }
                     } else {
                         if (confirmPin.length < 4) {
                             confirmPin += digit
                             if (confirmPin.length == 4) {
-                                if (confirmPin == firstPin) {
-                                    onPinConfirmed(firstPin)
-                                } else {
+                                if (confirmPin == firstPin) onPinConfirmed(firstPin)
+                                else {
                                     errorText = "PINs did not match. Try again."
                                     confirmPin = ""
                                 }
@@ -700,16 +623,13 @@ fun PinSetupScreen(
                     }
                 },
                 onBackspace = {
-                    if (!isConfirmStep && firstPin.isNotEmpty()) {
-                        firstPin = firstPin.dropLast(1)
-                    } else if (isConfirmStep && confirmPin.isNotEmpty()) {
-                        confirmPin = confirmPin.dropLast(1)
-                    }
+                    if (!isConfirmStep && firstPin.isNotEmpty()) firstPin = firstPin.dropLast(1)
+                    else if (isConfirmStep && confirmPin.isNotEmpty()) confirmPin = confirmPin.dropLast(1)
                 }
             )
 
             TextButton(onClick = { onPinConfirmed("1234") }) {
-                Text("Use default demo PIN (1234)", color = CyanAccent)
+                Text("Use default demo PIN (1234)", color = tokens.accentInteractive)
             }
         }
     }
@@ -721,21 +641,13 @@ fun BiometricSimulationScreen(
 ) {
     var scanning by remember { mutableStateOf(false) }
     var verified by remember { mutableStateOf(false) }
-    val zColors = LocalZPayColors.current
-
-    val infinite = rememberInfiniteTransition(label = "bio")
-    val scale by infinite.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "bioScale"
-    )
+    val tokens = LocalZPayTokens.current
 
     LaunchedEffect(scanning) {
         if (scanning) {
-            delay(1100)
+            delay(if (tokens.reducedMotion) 400 else 950)
             verified = true
-            delay(700)
+            delay(500)
             onComplete(true)
         }
     }
@@ -743,34 +655,23 @@ fun BiometricSimulationScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
-            .padding(24.dp),
+            .padding(ZPaySpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        DemoBadge("BIOMETRIC SIMULATION")
+        StatusPill("Biometric Simulation", tokens.textSecondary)
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(144.dp)
-                    .scale(if (scanning && !verified) scale else 1f)
+                    .size(116.dp)
                     .clip(CircleShape)
-                    .background(
-                        when {
-                            verified -> SuccessGreen.copy(alpha = 0.2f)
-                            scanning -> CyanAccent.copy(alpha = 0.2f)
-                            else -> ElectricViolet.copy(alpha = 0.16f)
-                        }
-                    )
+                    .background(tokens.surfaceElevated)
                     .border(
-                        2.dp,
-                        when {
-                            verified -> SuccessGreen
-                            scanning -> CyanAccent
-                            else -> ElectricViolet
-                        },
+                        1.5.dp,
+                        if (verified) tokens.success else if (scanning) tokens.accentInteractive else tokens.borderSubtle,
                         CircleShape
                     )
                     .clickable(enabled = !scanning) { scanning = true },
@@ -778,49 +679,47 @@ fun BiometricSimulationScreen(
             ) {
                 Icon(
                     imageVector = if (verified) Icons.Rounded.CheckCircle else Icons.Rounded.Fingerprint,
-                    contentDescription = "Simulated Biometric",
-                    tint = if (verified) SuccessGreen else CyanAccent,
-                    modifier = Modifier.size(68.dp)
+                    contentDescription = "Simulate Biometric Scan",
+                    tint = if (verified) tokens.success else tokens.accentInteractive,
+                    modifier = Modifier.size(54.dp)
                 )
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = when {
                     verified -> "Biometrics Verified"
                     scanning -> "Scanning..."
-                    else -> "Enable Biometric Unlock"
+                    else -> "Biometric Unlock"
                 },
-                style = MaterialTheme.typography.headlineLarge
+                style = MaterialTheme.typography.headlineLarge,
+                color = tokens.textPrimary
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = "Tap the sensor icon above to run a local biometric authentication simulation.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = zColors.mutedText,
+                text = "Tap the sensor above to run a local biometric authentication simulation.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.textSecondary,
                 textAlign = TextAlign.Center
             )
             AnimatedVisibility(visible = verified, enter = fadeIn()) {
                 Text(
-                    text = "Entering zPay Wallet...",
-                    color = SuccessGreen,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = "Opening zPay Wallet...",
+                    color = tokens.success,
+                    style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 12.dp)
                 )
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            GradientButton(
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            ZPayPrimaryButton(
                 text = if (scanning) "Verifying..." else "Simulate Biometric Scan",
                 onClick = { scanning = true },
                 enabled = !scanning,
                 modifier = Modifier.fillMaxWidth()
             )
-            TextButton(
-                onClick = { onComplete(false) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Skip for Now", color = zColors.mutedText)
+            TextButton(onClick = { onComplete(false) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Skip for Now", color = tokens.textSecondary)
             }
         }
     }

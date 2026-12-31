@@ -1,7 +1,6 @@
 package com.zpay.wallet.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -25,10 +23,9 @@ import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,14 +46,13 @@ import com.zpay.wallet.data.model.CurrencyConverter
 import com.zpay.wallet.data.model.TransactionCategory
 import com.zpay.wallet.data.model.TransactionStatus
 import com.zpay.wallet.data.repository.TransactionResult
-import com.zpay.wallet.ui.components.DemoBadge
-import com.zpay.wallet.ui.components.GlassCard
-import com.zpay.wallet.ui.components.GradientButton
 import com.zpay.wallet.ui.components.TransactionRow
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.ElectricViolet
-import com.zpay.wallet.ui.theme.ErrorRed
-import com.zpay.wallet.ui.theme.LocalZPayColors
+import com.zpay.wallet.ui.components.ZPayPrimaryButton
+import com.zpay.wallet.ui.components.ZPaySecondaryButton
+import com.zpay.wallet.ui.components.ZPaySurfaceCard
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayRadius
+import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 import kotlinx.coroutines.launch
 
@@ -78,7 +74,7 @@ fun WalletScreen(
     onOpenReceipt: (TransactionEntity) -> Unit
 ) {
     val prefs = uiState.preferences
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
     val scope = rememberCoroutineScope()
 
     var searchQuery by remember { mutableStateOf("") }
@@ -111,103 +107,83 @@ fun WalletScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.md, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Digital Wallet", style = MaterialTheme.typography.headlineLarge)
-                DemoBadge("LOCAL PERSISTENCE")
-            }
+            Text("Wallet", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
         }
 
-        // Balance & Multi-currency switcher
         item {
-            GlassCard {
+            ZPaySurfaceCard {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Currency.entries.forEach { currency ->
                             FilterChip(
                                 selected = prefs.selectedCurrency == currency,
                                 onClick = { onSelectCurrency(currency) },
-                                label = { Text("${currency.code} (${currency.symbol})") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ElectricViolet.copy(alpha = 0.28f),
-                                    selectedLabelColor = CyanAccent
-                                )
+                                label = { Text("${currency.code} (${currency.symbol})") }
                             )
                         }
                     }
 
                     Column {
-                        Text("Total Demo Balance", style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
+                        Text("Available Balance", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = CurrencyConverter.format(prefs.balanceEgp, prefs.selectedCurrency),
                             style = MaterialTheme.typography.displayMedium,
-                            fontWeight = FontWeight.Bold
+                            color = tokens.textPrimary
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = CurrencyConverter.demoRateSummary(prefs.selectedCurrency),
                             style = MaterialTheme.typography.labelSmall,
-                            color = CyanAccent
+                            color = tokens.textTertiary
                         )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        GradientButton(
+                        ZPayPrimaryButton(
                             text = "Top Up",
                             icon = Icons.Rounded.Add,
                             onClick = { showTopUpDialog = true },
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedButton(
+                        ZPaySecondaryButton(
+                            text = "Cards",
+                            icon = Icons.Rounded.CreditCard,
                             onClick = onNavigateCards,
-                            modifier = Modifier.weight(1f).height(54.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Icon(Icons.Rounded.CreditCard, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Cards")
-                        }
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onNavigateReceive),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.QrCode2, null, tint = CyanAccent)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Receive via QR & Payment Request", color = CyanAccent, style = MaterialTheme.typography.labelLarge)
-                    }
+                    ZPaySecondaryButton(
+                        text = "Receive via QR & Request",
+                        icon = Icons.Rounded.QrCode2,
+                        onClick = onNavigateReceive,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
 
-        // Search & Filters
         item {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search merchant, handle, or reference...") },
+                placeholder = { Text("Search merchant, handle, or reference") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(ZPayRadius.md)
             )
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(DateFilter.entries) { filter ->
                         FilterChip(
@@ -220,7 +196,7 @@ fun WalletScreen(
                         FilterChip(
                             selected = showPendingOnly,
                             onClick = { showPendingOnly = !showPendingOnly },
-                            label = { Text("Pending Only") }
+                            label = { Text("Pending") }
                         )
                     }
                 }
@@ -229,7 +205,7 @@ fun WalletScreen(
                         FilterChip(
                             selected = selectedCategory == null,
                             onClick = { selectedCategory = null },
-                            label = { Text("All Categories") }
+                            label = { Text("All") }
                         )
                     }
                     items(TransactionCategory.entries) { cat ->
@@ -243,31 +219,33 @@ fun WalletScreen(
             }
         }
 
-        // Filtered Transactions
         item {
-            Text(
-                text = "Transactions (${filteredTransactions.size})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Transactions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+                Text("${filteredTransactions.size} items", style = MaterialTheme.typography.bodySmall, color = tokens.textTertiary)
+            }
         }
+
         item {
-            GlassCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+            ZPaySurfaceCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
                 if (filteredTransactions.isEmpty()) {
                     Text(
-                        text = "No transactions match your current filters.",
+                        text = "No transactions match your filters.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = zColors.mutedText,
-                        modifier = Modifier.padding(16.dp)
+                        color = tokens.textSecondary,
+                        modifier = Modifier.padding(14.dp)
                     )
                 } else {
                     Column {
-                        filteredTransactions.forEach { tx ->
+                        filteredTransactions.forEachIndexed { idx, tx ->
                             TransactionRow(
                                 transaction = tx,
                                 currency = prefs.selectedCurrency,
                                 onClick = { onOpenReceipt(tx) }
                             )
+                            if (idx < filteredTransactions.lastIndex) {
+                                HorizontalDivider(color = tokens.separator)
+                            }
                         }
                     }
                 }
@@ -280,13 +258,10 @@ fun WalletScreen(
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showTopUpDialog = false },
-            title = { Text("Simulated Wallet Top Up") },
+            title = { Text("Simulated Top Up") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "Add simulated EGP funds to test transfers and zPay Tap payments.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Text("Add simulated EGP funds to your local wallet.", style = MaterialTheme.typography.bodyMedium)
                     OutlinedTextField(
                         value = amountInput,
                         onValueChange = { amountInput = it; error = null },
@@ -296,15 +271,11 @@ fun WalletScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("500", "2000", "5000").forEach { preset ->
-                            FilterChip(
-                                selected = amountInput == preset,
-                                onClick = { amountInput = preset },
-                                label = { Text("E£$preset") }
-                            )
+                            FilterChip(selected = amountInput == preset, onClick = { amountInput = preset }, label = { Text("E£$preset") })
                         }
                     }
                     if (error != null) {
-                        Text(error!!, color = ErrorRed, style = MaterialTheme.typography.bodySmall)
+                        Text(error!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
@@ -325,7 +296,7 @@ fun WalletScreen(
                         }
                     }
                 }) {
-                    Text("Add Demo Funds", color = CyanAccent)
+                    Text("Add Funds", color = tokens.accentInteractive)
                 }
             },
             dismissButton = {

@@ -1,21 +1,24 @@
 package com.zpay.wallet.ui.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -26,7 +29,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,9 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -60,15 +62,16 @@ import com.zpay.wallet.ui.screens.PinSetupScreen
 import com.zpay.wallet.ui.screens.ProfileSettingsScreen
 import com.zpay.wallet.ui.screens.ReceiveMoneyScreen
 import com.zpay.wallet.ui.screens.SendMoneyScreen
+import com.zpay.wallet.ui.screens.SensorDiagnosticsScreen
 import com.zpay.wallet.ui.screens.SignInScreen
 import com.zpay.wallet.ui.screens.SplashScreen
 import com.zpay.wallet.ui.screens.WalletScreen
 import com.zpay.wallet.ui.screens.WelcomeScreen
 import com.zpay.wallet.ui.screens.ZPayTapScreen
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.ElectricViolet
-import com.zpay.wallet.ui.theme.LocalZPayColors
-import com.zpay.wallet.ui.theme.PureWhite
+import com.zpay.wallet.ui.theme.LiquidGlassSurface
+import com.zpay.wallet.ui.theme.LiquidGlassVariant
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayRadius
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 import com.zpay.wallet.ui.viewmodel.ZPayViewModel
 
@@ -96,6 +99,7 @@ object Routes {
     const val CARDS = "cards"
     const val PAY_CENTER = "pay_center"
     const val NOTIFICATIONS = "notifications"
+    const val SENSOR_DIAGNOSTICS = "sensor_diagnostics"
 }
 
 private val bottomBarRoutes = setOf(
@@ -114,8 +118,8 @@ fun ZPayAppRoot(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val tokens = LocalZPayTokens.current
 
-    // Temporary onboarding draft state
     var draftName by remember { mutableStateOf(uiState.preferences.profile.fullName) }
     var draftUsername by remember { mutableStateOf(uiState.preferences.profile.username) }
     var draftEmail by remember { mutableStateOf(uiState.preferences.profile.email) }
@@ -125,10 +129,10 @@ fun ZPayAppRoot(
     val showBottomBar = currentRoute in bottomBarRoutes
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = tokens.bgPrimary,
         bottomBar = {
             if (showBottomBar) {
-                ZPayBottomNavBar(
+                LiquidGlassBottomNavBar(
                     currentRoute = currentRoute ?: Routes.HOME,
                     onSelectTab = { route ->
                         navController.navigate(route) {
@@ -146,7 +150,13 @@ fun ZPayAppRoot(
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = Routes.SPLASH
+                startDestination = Routes.SPLASH,
+                enterTransition = {
+                    if (tokens.reducedMotion) EnterTransition.None else fadeIn(tween(180))
+                },
+                exitTransition = {
+                    if (tokens.reducedMotion) ExitTransition.None else fadeOut(tween(140))
+                }
             ) {
                 composable(Routes.SPLASH) {
                     SplashScreen(
@@ -295,6 +305,7 @@ fun ZPayAppRoot(
                     ZPayTapScreen(
                         uiState = uiState,
                         onSelectSensitivity = viewModel::setTapSensitivity,
+                        onOpenDiagnostics = { navController.navigate(Routes.SENSOR_DIAGNOSTICS) },
                         onExecuteTapPayment = viewModel::executeSimulatedTapPayment,
                         onOpenReceipt = viewModel::openReceipt
                     )
@@ -318,8 +329,13 @@ fun ZPayAppRoot(
                         onSelectCurrency = viewModel::setCurrency,
                         onToggleNotifications = viewModel::setNotificationsEnabled,
                         onSelectTapSensitivity = viewModel::setTapSensitivity,
+                        onSelectTapSmoothing = viewModel::setTapSmoothing,
+                        onToggleInvertAxis = viewModel::setInvertTapAxis,
                         onToggleHaptics = viewModel::setHapticFeedback,
+                        onToggleReducedTransparency = viewModel::setReducedTransparency,
+                        onToggleReducedMotion = viewModel::setReducedMotion,
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenSensorDiagnostics = { navController.navigate(Routes.SENSOR_DIAGNOSTICS) },
                         onSignOut = {
                             viewModel.signOut()
                             navController.navigate(Routes.WELCOME) {
@@ -374,6 +390,16 @@ fun ZPayAppRoot(
                         onMarkAllRead = viewModel::markAllNotificationsRead
                     )
                 }
+
+                composable(Routes.SENSOR_DIAGNOSTICS) {
+                    SensorDiagnosticsScreen(
+                        uiState = uiState,
+                        onBack = { navController.popBackStack() },
+                        onSelectSensitivity = viewModel::setTapSensitivity,
+                        onSelectSmoothing = viewModel::setTapSmoothing,
+                        onToggleInvertAxis = viewModel::setInvertTapAxis
+                    )
+                }
             }
 
             uiState.selectedReceipt?.let { receipt ->
@@ -387,102 +413,94 @@ fun ZPayAppRoot(
     }
 }
 
+/**
+ * Floating Liquid Glass Capsule Tab Bar.
+ * Follows Apple HIG Liquid Glass guidance: floats cleanly above scrollable content
+ * with specular rim lighting and an internal tinted selection lens.
+ */
 @Composable
-private fun ZPayBottomNavBar(
+private fun LiquidGlassBottomNavBar(
     currentRoute: String,
     onSelectTab: (String) -> Unit
 ) {
-    val zColors = LocalZPayColors.current
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.BottomCenter
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().height(68.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = zColors.glassSurface,
-            shadowElevation = 12.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, zColors.glassBorder)
+        LiquidGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            variant = LiquidGlassVariant.REGULAR,
+            cornerRadius = ZPayRadius.pill,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                NavTabItem("Home", Icons.Rounded.Home, currentRoute == Routes.HOME) { onSelectTab(Routes.HOME) }
-                NavTabItem("Wallet", Icons.Rounded.AccountBalanceWallet, currentRoute == Routes.WALLET) { onSelectTab(Routes.WALLET) }
-                Spacer(Modifier.size(64.dp)) // Space for center elevated Tap button
-                NavTabItem("Activity", Icons.Rounded.Insights, currentRoute == Routes.ACTIVITY) { onSelectTab(Routes.ACTIVITY) }
-                NavTabItem("Profile", Icons.Rounded.Person, currentRoute == Routes.PROFILE) { onSelectTab(Routes.PROFILE) }
+                GlassNavTab("Home", Icons.Rounded.Home, currentRoute == Routes.HOME, false, Modifier.weight(1f)) {
+                    onSelectTab(Routes.HOME)
+                }
+                GlassNavTab("Wallet", Icons.Rounded.AccountBalanceWallet, currentRoute == Routes.WALLET, false, Modifier.weight(1f)) {
+                    onSelectTab(Routes.WALLET)
+                }
+                GlassNavTab("Tap", Icons.Rounded.Contactless, currentRoute == Routes.TAP, true, Modifier.weight(1f)) {
+                    onSelectTab(Routes.TAP)
+                }
+                GlassNavTab("Activity", Icons.Rounded.Insights, currentRoute == Routes.ACTIVITY, false, Modifier.weight(1f)) {
+                    onSelectTab(Routes.ACTIVITY)
+                }
+                GlassNavTab("Profile", Icons.Rounded.Person, currentRoute == Routes.PROFILE, false, Modifier.weight(1f)) {
+                    onSelectTab(Routes.PROFILE)
+                }
             }
-        }
-
-        // Elevated Center Glowing zPay Tap Button
-        val tapSelected = currentRoute == Routes.TAP
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .offset(y = (-14).dp)
-                .clickable { onSelectTab(Routes.TAP) }
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(62.dp)
-                    .shadow(14.dp, CircleShape, ambientColor = ElectricViolet, spotColor = CyanAccent)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(ElectricViolet, CyanAccent)))
-                    .border(
-                        width = if (tapSelected) 2.5.dp else 1.5.dp,
-                        color = PureWhite.copy(alpha = if (tapSelected) 0.95f else 0.55f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Contactless,
-                    contentDescription = "zPay Tap",
-                    tint = PureWhite,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "Tap",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (tapSelected) CyanAccent else zColors.mutedText,
-                fontWeight = if (tapSelected) FontWeight.Bold else FontWeight.Medium
-            )
         }
     }
 }
 
 @Composable
-private fun NavTabItem(
+private fun GlassNavTab(
     label: String,
     icon: ImageVector,
     selected: Boolean,
+    isAccentTab: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val zColors = LocalZPayColors.current
-    val tint = if (selected) CyanAccent else zColors.mutedText
+    val tokens = LocalZPayTokens.current
+    val activeBg = when {
+        selected && isAccentTab -> tokens.accentInteractive.copy(alpha = 0.18f)
+        selected -> tokens.textPrimary.copy(alpha = if (tokens.isDark) 0.12f else 0.08f)
+        else -> Color.Transparent
+    }
+    val tint = when {
+        selected && isAccentTab -> tokens.accentInteractive
+        selected -> tokens.textPrimary
+        isAccentTab -> tokens.accentInteractive.copy(alpha = 0.85f)
+        else -> tokens.textTertiary
+    }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .height(52.dp)
+            .clip(RoundedCornerShape(ZPayRadius.pill))
+            .background(activeBg)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 4.dp)
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
         Spacer(Modifier.height(2.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = tint,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1
         )
     }
 }

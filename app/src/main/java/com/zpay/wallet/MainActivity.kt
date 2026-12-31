@@ -21,7 +21,11 @@ class MainActivity : ComponentActivity() {
                 factory = ZPayViewModel.factory(app.repository)
             )
             val uiState by viewModel.uiState.collectAsState()
-            ZPayTheme(themeMode = uiState.preferences.themeMode) {
+            ZPayTheme(
+                themeMode = uiState.preferences.themeMode,
+                reducedTransparency = uiState.preferences.reducedTransparency,
+                reducedMotion = uiState.preferences.reducedMotion
+            ) {
                 ZPayAppRoot(viewModel = viewModel, uiState = uiState)
             }
         }

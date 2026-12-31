@@ -148,6 +148,14 @@ class ZPayViewModel(
         viewModelScope.launch { repository.setTapSensitivity(sensitivity) }
     }
 
+    fun setTapSmoothing(smoothing: com.zpay.wallet.data.model.TapSmoothing) {
+        viewModelScope.launch { repository.setTapSmoothing(smoothing) }
+    }
+
+    fun setInvertTapAxis(inverted: Boolean) {
+        viewModelScope.launch { repository.setInvertTapAxis(inverted) }
+    }
+
     fun setHapticFeedback(enabled: Boolean) {
         viewModelScope.launch { repository.setHapticFeedback(enabled) }
     }
@@ -158,6 +166,14 @@ class ZPayViewModel(
 
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setNotificationsEnabled(enabled) }
+    }
+
+    fun setReducedTransparency(enabled: Boolean) {
+        viewModelScope.launch { repository.setReducedTransparency(enabled) }
+    }
+
+    fun setReducedMotion(enabled: Boolean) {
+        viewModelScope.launch { repository.setReducedMotion(enabled) }
     }
 
     fun updatePin(newPin: String) {

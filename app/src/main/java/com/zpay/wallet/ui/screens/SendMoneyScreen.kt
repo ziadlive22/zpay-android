@@ -1,8 +1,6 @@
 package com.zpay.wallet.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,12 +34,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -52,20 +47,17 @@ import com.zpay.wallet.data.model.CurrencyConverter
 import com.zpay.wallet.data.model.DemoCatalog
 import com.zpay.wallet.data.repository.TransactionResult
 import com.zpay.wallet.data.repository.TransactionValidator
-import com.zpay.wallet.ui.components.DemoBadge
-import com.zpay.wallet.ui.components.GlassCard
-import com.zpay.wallet.ui.components.GradientButton
 import com.zpay.wallet.ui.components.PinPad
+import com.zpay.wallet.ui.components.StatusPill
+import com.zpay.wallet.ui.components.ZPayPrimaryButton
+import com.zpay.wallet.ui.components.ZPaySecondaryButton
+import com.zpay.wallet.ui.components.ZPaySurfaceCard
 import com.zpay.wallet.ui.components.ZPayTopBar
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.ElectricViolet
-import com.zpay.wallet.ui.theme.ErrorRed
-import com.zpay.wallet.ui.theme.LocalZPayColors
-import com.zpay.wallet.ui.theme.PureWhite
-import com.zpay.wallet.ui.theme.SuccessGreen
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayRadius
+import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 private enum class SendStep {
@@ -86,8 +78,7 @@ fun SendMoneyScreen(
     onOpenReceipt: (TransactionEntity) -> Unit
 ) {
     val prefs = uiState.preferences
-    val zColors = LocalZPayColors.current
-    val scope = rememberCoroutineScope()
+    val tokens = LocalZPayTokens.current
 
     var step by remember { mutableStateOf(SendStep.RECIPIENT) }
     var searchQuery by remember { mutableStateOf("") }
@@ -112,16 +103,16 @@ fun SendMoneyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding()
     ) {
         ZPayTopBar(
             title = when (step) {
                 SendStep.RECIPIENT -> "Send Money"
-                SendStep.AMOUNT -> "Enter Amount"
+                SendStep.AMOUNT -> "Amount"
                 SendStep.REVIEW -> "Review Transfer"
-                SendStep.PIN -> "Confirm with PIN"
-                SendStep.PROCESSING -> "Processing..."
+                SendStep.PIN -> "Confirm PIN"
+                SendStep.PROCESSING -> "Processing"
                 SendStep.RESULT -> "Transfer Status"
             },
             onBack = {
@@ -139,10 +130,9 @@ fun SendMoneyScreen(
             SendStep.RECIPIENT -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(ZPaySpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item { DemoBadge("SIMULATED LOCAL TRANSFER") }
                     item {
                         OutlinedTextField(
                             value = searchQuery,
@@ -151,12 +141,12 @@ fun SendMoneyScreen(
                             leadingIcon = { Icon(Icons.Rounded.Search, null) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(ZPayRadius.md)
                         )
                     }
                     if (searchQuery.trim().length >= 3) {
                         item {
-                            GlassCard(
+                            ZPaySurfaceCard(
                                 onClick = {
                                     recipientName = searchQuery.trim()
                                     recipientHandle = if (searchQuery.startsWith("@") || searchQuery.startsWith("+")) {
@@ -171,27 +161,27 @@ fun SendMoneyScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(42.dp)
                                             .clip(CircleShape)
-                                            .background(ElectricViolet.copy(alpha = 0.2f)),
+                                            .background(tokens.accentInteractive.copy(alpha = 0.14f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text("@", color = CyanAccent, fontWeight = FontWeight.Bold)
+                                        Text("@", color = tokens.accentInteractive, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     Column {
-                                        Text("Send to \"${searchQuery.trim()}\"", style = MaterialTheme.typography.titleSmall)
-                                        Text("Tap to continue with manual recipient", style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
+                                        Text("Send to \"${searchQuery.trim()}\"", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                        Text("Continue with manual recipient", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
                                     }
                                 }
                             }
                         }
                     }
                     item {
-                        Text("Fictional zPay Contacts", style = MaterialTheme.typography.titleSmall, color = zColors.mutedText)
+                        Text("Demo Contacts", style = MaterialTheme.typography.labelMedium, color = tokens.textTertiary)
                     }
                     items(filteredContacts) { contact ->
-                        GlassCard(
+                        ZPaySurfaceCard(
                             onClick = {
                                 recipientName = contact.name
                                 recipientHandle = contact.username
@@ -203,17 +193,17 @@ fun SendMoneyScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(42.dp)
                                         .clip(CircleShape)
-                                        .background(Color(contact.accentHex).copy(alpha = 0.22f)),
+                                        .background(tokens.surfaceSubtle),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(contact.initials, color = Color(contact.accentHex), fontWeight = FontWeight.Bold)
+                                    Text(contact.initials, color = tokens.textPrimary, style = MaterialTheme.typography.labelLarge)
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column {
-                                    Text(contact.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text("${contact.username} • ${contact.phone}", style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
+                                    Text(contact.name, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                    Text("${contact.username} • ${contact.phone}", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
                                 }
                             }
                         }
@@ -223,15 +213,15 @@ fun SendMoneyScreen(
 
             SendStep.AMOUNT -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(ZPaySpacing.xl),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        GlassCard {
+                        ZPaySurfaceCard {
                             Column {
-                                Text("Recipient", style = MaterialTheme.typography.labelMedium, color = zColors.mutedText)
-                                Text(recipientName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(recipientHandle, style = MaterialTheme.typography.bodyMedium, color = CyanAccent)
+                                Text("Recipient", style = MaterialTheme.typography.labelSmall, color = tokens.textTertiary)
+                                Text(recipientName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
+                                Text(recipientHandle, style = MaterialTheme.typography.bodySmall, color = tokens.accentInteractive)
                             }
                         }
 
@@ -242,31 +232,31 @@ fun SendMoneyScreen(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(ZPayRadius.md)
                         )
 
                         Text(
                             text = "Available: ${CurrencyConverter.format(prefs.balanceEgp, prefs.selectedCurrency)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = zColors.mutedText
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = tokens.textSecondary
                         )
 
                         OutlinedTextField(
                             value = note,
                             onValueChange = { note = it },
-                            label = { Text("Optional Note") },
+                            label = { Text("Note (Optional)") },
                             placeholder = { Text("Dinner, rent, split...") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(ZPayRadius.md)
                         )
 
                         if (errorText != null) {
-                            Text(errorText!!, color = ErrorRed, style = MaterialTheme.typography.bodyMedium)
+                            Text(errorText!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
                         }
                     }
 
-                    GradientButton(
+                    ZPayPrimaryButton(
                         text = "Review Transfer",
                         onClick = {
                             val amount = amountInput.toDoubleOrNull() ?: 0.0
@@ -286,31 +276,31 @@ fun SendMoneyScreen(
             SendStep.REVIEW -> {
                 val amountEgp = amountInput.toDoubleOrNull() ?: 0.0
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(ZPaySpacing.xl),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    GlassCard(contentPadding = PaddingValues(20.dp)) {
+                    ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            DemoBadge("CONFIRM BEFORE PROCESSING")
+                            StatusPill("Simulated Local Transfer", tokens.textSecondary)
                             Text(
                                 text = CurrencyConverter.format(amountEgp, prefs.selectedCurrency),
                                 style = MaterialTheme.typography.displayMedium,
-                                fontWeight = FontWeight.Bold
+                                color = tokens.textPrimary
                             )
-                            HorizontalDivider(color = zColors.glassBorder)
-                            ReviewLine("To", recipientName)
-                            ReviewLine("Handle", recipientHandle)
-                            ReviewLine("Fee", "E£0.00 (Demo)")
-                            ReviewLine("Note", note.ifBlank { "—" })
-                            ReviewLine(
+                            HorizontalDivider(color = tokens.separator)
+                            SendReviewRow("To", recipientName)
+                            SendReviewRow("Handle", recipientHandle)
+                            SendReviewRow("Fee", "E£0.00 (Demo)")
+                            SendReviewRow("Note", note.ifBlank { "—" })
+                            SendReviewRow(
                                 "Balance After",
                                 CurrencyConverter.format((prefs.balanceEgp - amountEgp).coerceAtLeast(0.0), prefs.selectedCurrency)
                             )
                         }
                     }
 
-                    GradientButton(
-                        text = "Confirm with Demo PIN",
+                    ZPayPrimaryButton(
+                        text = "Authorize with PIN",
                         onClick = {
                             enteredPin = ""
                             errorText = null
@@ -323,21 +313,17 @@ fun SendMoneyScreen(
 
             SendStep.PIN -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(ZPaySpacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Enter your 4-digit demo PIN", style = MaterialTheme.typography.headlineMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Default demo PIN is ${prefs.pinCode}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = zColors.mutedText
-                        )
+                        Text("Enter 4-digit demo PIN", style = MaterialTheme.typography.headlineMedium, color = tokens.textPrimary)
+                        Spacer(Modifier.height(4.dp))
+                        Text("Configured PIN: ${prefs.pinCode}", style = MaterialTheme.typography.bodySmall, color = tokens.textTertiary)
                         if (errorText != null) {
                             Spacer(Modifier.height(8.dp))
-                            Text(errorText!!, color = ErrorRed, style = MaterialTheme.typography.bodyMedium)
+                            Text(errorText!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
                         }
                     }
 
@@ -366,16 +352,16 @@ fun SendMoneyScreen(
 
             SendStep.PROCESSING -> {
                 LaunchedEffect(Unit) {
-                    delay(1000)
+                    delay(if (tokens.reducedMotion) 400 else 850)
                     val amountEgp = amountInput.toDoubleOrNull() ?: 0.0
                     result = onExecuteSend(recipientName, recipientHandle, amountEgp, note, idempotencyKey)
                     step = SendStep.RESULT
                 }
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(color = CyanAccent, strokeWidth = 4.dp, modifier = Modifier.size(64.dp))
-                        Spacer(Modifier.height(20.dp))
-                        Text("Simulating instant transfer...", style = MaterialTheme.typography.titleMedium)
+                        CircularProgressIndicator(color = tokens.accentInteractive, strokeWidth = 3.dp, modifier = Modifier.size(52.dp))
+                        Spacer(Modifier.height(16.dp))
+                        Text("Processing simulated transfer...", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
                     }
                 }
             }
@@ -383,7 +369,7 @@ fun SendMoneyScreen(
             SendStep.RESULT -> {
                 val res = result
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(ZPaySpacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -393,40 +379,37 @@ fun SendMoneyScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
                                     modifier = Modifier
-                                        .size(92.dp)
+                                        .size(80.dp)
                                         .clip(CircleShape)
-                                        .background(SuccessGreen.copy(alpha = 0.16f))
-                                        .border(2.dp, SuccessGreen, CircleShape),
+                                        .background(tokens.success.copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Rounded.CheckCircle, null, tint = SuccessGreen, modifier = Modifier.size(50.dp))
+                                    Icon(Icons.Rounded.CheckCircle, null, tint = tokens.success, modifier = Modifier.size(44.dp))
                                 }
-                                Spacer(Modifier.height(20.dp))
-                                Text("Transfer Sent!", style = MaterialTheme.typography.displayMedium)
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(18.dp))
+                                Text("Transfer Sent", style = MaterialTheme.typography.displayMedium, color = tokens.textPrimary)
+                                Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "${CurrencyConverter.format(res.transaction.amountEgp, prefs.selectedCurrency)} sent to $recipientName",
+                                    text = "${CurrencyConverter.format(res.transaction.amountEgp, prefs.selectedCurrency)} to $recipientName",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = zColors.mutedText,
+                                    color = tokens.textSecondary,
                                     textAlign = TextAlign.Center
                                 )
-                                Spacer(Modifier.height(12.dp))
-                                DemoBadge("REF: ${res.transaction.referenceCode}", SuccessGreen)
+                                Spacer(Modifier.height(10.dp))
+                                StatusPill(res.transaction.referenceCode, tokens.success)
                             }
 
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                                GradientButton(
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                ZPayPrimaryButton(
                                     text = "View Receipt",
                                     onClick = { onOpenReceipt(res.transaction) },
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                OutlinedButton(
+                                ZPaySecondaryButton(
+                                    text = "Back to Home",
                                     onClick = onBack,
-                                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                                    shape = RoundedCornerShape(16.dp)
-                                ) {
-                                    Text("Back to Home")
-                                }
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
 
@@ -434,20 +417,19 @@ fun SendMoneyScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
                                     modifier = Modifier
-                                        .size(92.dp)
+                                        .size(80.dp)
                                         .clip(CircleShape)
-                                        .background(ErrorRed.copy(alpha = 0.16f))
-                                        .border(2.dp, ErrorRed, CircleShape),
+                                        .background(tokens.error.copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Rounded.ErrorOutline, null, tint = ErrorRed, modifier = Modifier.size(50.dp))
+                                    Icon(Icons.Rounded.ErrorOutline, null, tint = tokens.error, modifier = Modifier.size(44.dp))
                                 }
-                                Spacer(Modifier.height(20.dp))
-                                Text("Transfer Failed", style = MaterialTheme.typography.displayMedium)
-                                Spacer(Modifier.height(8.dp))
-                                Text(res.reason, color = ErrorRed, textAlign = TextAlign.Center)
+                                Spacer(Modifier.height(18.dp))
+                                Text("Transfer Failed", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
+                                Spacer(Modifier.height(6.dp))
+                                Text(res.reason, color = tokens.error, textAlign = TextAlign.Center)
                             }
-                            GradientButton(text = "Try Again", onClick = { step = SendStep.AMOUNT }, modifier = Modifier.fillMaxWidth())
+                            ZPayPrimaryButton(text = "Try Again", onClick = { step = SendStep.AMOUNT }, modifier = Modifier.fillMaxWidth())
                         }
 
                         null -> Unit
@@ -459,9 +441,10 @@ fun SendMoneyScreen(
 }
 
 @Composable
-private fun ReviewLine(label: String, value: String) {
+private fun SendReviewRow(label: String, value: String) {
+    val tokens = LocalZPayTokens.current
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = LocalZPayColors.current.mutedText)
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+        Text(value, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = tokens.textPrimary)
     }
 }

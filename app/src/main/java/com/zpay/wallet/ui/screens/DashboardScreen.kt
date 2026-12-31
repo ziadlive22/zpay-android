@@ -23,17 +23,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AddCard
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Contactless
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,25 +44,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.zpay.wallet.data.local.TransactionEntity
 import com.zpay.wallet.data.model.Currency
 import com.zpay.wallet.data.model.CurrencyConverter
 import com.zpay.wallet.data.model.DemoCatalog
-import com.zpay.wallet.ui.components.DemoBadge
-import com.zpay.wallet.ui.components.GlassCard
 import com.zpay.wallet.ui.components.SectionHeader
 import com.zpay.wallet.ui.components.TransactionRow
 import com.zpay.wallet.ui.components.VirtualCardView
-import com.zpay.wallet.ui.theme.CyanAccent
-import com.zpay.wallet.ui.theme.ElectricViolet
-import com.zpay.wallet.ui.theme.LocalZPayColors
-import com.zpay.wallet.ui.theme.PureWhite
-import com.zpay.wallet.ui.theme.SuccessGreen
-import com.zpay.wallet.ui.theme.WarningAmber
+import com.zpay.wallet.ui.components.ZPaySurfaceCard
+import com.zpay.wallet.ui.theme.LiquidGlassSurface
+import com.zpay.wallet.ui.theme.LiquidGlassVariant
+import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayRadius
+import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 import java.util.Calendar
 
@@ -82,16 +78,17 @@ fun DashboardScreen(
     onNavigateAnalytics: () -> Unit,
     onNavigateNotifications: () -> Unit,
     onNavigateProfile: () -> Unit,
-    onOpenReceipt: (com.zpay.wallet.data.local.TransactionEntity) -> Unit
+    onOpenReceipt: (TransactionEntity) -> Unit
 ) {
     val prefs = uiState.preferences
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
+
     val greeting = remember {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
-            hour < 12 -> "Good morning,"
-            hour < 18 -> "Good afternoon,"
-            else -> "Good evening,"
+            hour < 12 -> "Good morning"
+            hour < 18 -> "Good afternoon"
+            else -> "Good evening"
         }
     }
     val initials = prefs.profile.fullName
@@ -104,12 +101,12 @@ fun DashboardScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(tokens.bgPrimary)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.sm, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(ZPaySpacing.lg)
     ) {
-        // Header
+        // Minimal Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -118,263 +115,244 @@ fun DashboardScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(onClick = onNavigateProfile)
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(ZPayRadius.md))
+                        .clickable(onClick = onNavigateProfile)
+                        .padding(vertical = 4.dp, horizontal = 2.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(ElectricViolet, CyanAccent))),
+                            .background(tokens.surfaceElevated)
+                            .border(1.dp, tokens.borderSubtle, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(initials, color = PureWhite, fontWeight = FontWeight.Bold)
+                        Text(initials, style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text(greeting, style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
-                        Text(
-                            text = prefs.profile.fullName,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text(greeting, style = MaterialTheme.typography.bodySmall, color = tokens.textTertiary)
+                        Text(prefs.profile.fullName, style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
-                IconButton(
-                    onClick = onNavigateNotifications,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(zColors.glassSurface)
-                        .border(1.dp, zColors.glassBorder, CircleShape)
+                LiquidGlassSurface(
+                    modifier = Modifier.size(44.dp),
+                    variant = LiquidGlassVariant.REGULAR,
+                    cornerRadius = ZPayRadius.pill,
+                    onClick = onNavigateNotifications
                 ) {
-                    BadgedBox(
-                        badge = {
-                            if (uiState.unreadNotificationCount > 0) {
-                                Badge(containerColor = CyanAccent, contentColor = Color(0xFF0B1020)) {
-                                    Text(uiState.unreadNotificationCount.toString())
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        BadgedBox(
+                            badge = {
+                                if (uiState.unreadNotificationCount > 0) {
+                                    Badge(containerColor = tokens.accentInteractive, contentColor = tokens.bgPrimary) {
+                                        Text(uiState.unreadNotificationCount.toString())
+                                    }
                                 }
                             }
+                        ) {
+                            Icon(Icons.Rounded.Notifications, contentDescription = "Notifications", tint = tokens.textPrimary, modifier = Modifier.size(20.dp))
                         }
-                    ) {
-                        Icon(Icons.Rounded.Notifications, contentDescription = "Notifications")
                     }
                 }
             }
         }
 
-        // Wallet Overview Hero Card
+        // Focused Balance Hero (Clean, Typographic, Zero Gradient Clutter)
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF1A1448), Color(0xFF2B1F76), Color(0xFF143154))
-                        )
-                    )
-                    .border(1.dp, PureWhite.copy(alpha = 0.16f), RoundedCornerShape(26.dp))
-                    .padding(22.dp)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Available Balance",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = PureWhite.copy(alpha = 0.78f)
-                            )
-                            Surface(
-                                color = PureWhite.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier.clickable {
-                                    val next = Currency.entries[(prefs.selectedCurrency.ordinal + 1) % Currency.entries.size]
-                                    onCycleCurrency(next)
-                                }
-                            ) {
-                                Text(
-                                    text = "${prefs.selectedCurrency.code} ▾",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = CyanAccent,
-                                    fontWeight = FontWeight.Bold
-                                )
+            Column(verticalArrangement = Arrangement.spacedBy(ZPaySpacing.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Total Balance", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                        Surface(
+                            color = tokens.surfaceSubtle,
+                            shape = RoundedCornerShape(ZPayRadius.pill),
+                            modifier = Modifier.clickable {
+                                val next = Currency.entries[(prefs.selectedCurrency.ordinal + 1) % Currency.entries.size]
+                                onCycleCurrency(next)
                             }
-                        }
-                        IconButton(onClick = onToggleBalanceHidden, modifier = Modifier.size(32.dp)) {
-                            Icon(
-                                imageVector = if (prefs.balanceHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = "Show/hide balance",
-                                tint = PureWhite.copy(alpha = 0.85f)
+                        ) {
+                            Text(
+                                text = "${prefs.selectedCurrency.code} ▾",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tokens.textPrimary
                             )
                         }
                     }
+                    IconButton(onClick = onToggleBalanceHidden, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            imageVector = if (prefs.balanceHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = "Toggle balance visibility",
+                            tint = tokens.textSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
 
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = if (prefs.balanceHidden) "••••••••" else CurrencyConverter.format(prefs.balanceEgp, prefs.selectedCurrency),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = PureWhite,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(16.dp))
+                Text(
+                    text = if (prefs.balanceHidden) "••••••••" else CurrencyConverter.format(prefs.balanceEgp, prefs.selectedCurrency),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = tokens.textPrimary
+                )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                // Compact Pending / Monthly Spend Strip
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ZPaySpacing.sm)
+                ) {
+                    ZPaySurfaceCard(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(12.dp)
                     ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            color = PureWhite.copy(alpha = 0.09f),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text("Pending", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.7f))
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = if (prefs.balanceHidden) "••••" else CurrencyConverter.format(prefs.pendingBalanceEgp, prefs.selectedCurrency),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = WarningAmber,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                        Column {
+                            Text("Pending", style = MaterialTheme.typography.labelSmall, color = tokens.textTertiary)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = if (prefs.balanceHidden) "••••" else CurrencyConverter.format(prefs.pendingBalanceEgp, prefs.selectedCurrency),
+                                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                color = tokens.textPrimary
+                            )
                         }
-                        Surface(
-                            modifier = Modifier.weight(1f).clickable(onClick = onNavigateAnalytics),
-                            color = PureWhite.copy(alpha = 0.09f),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text("Monthly Spend", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.7f))
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = if (prefs.balanceHidden) "••••" else CurrencyConverter.format(uiState.analytics.monthlySpendingEgp, prefs.selectedCurrency),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = CyanAccent,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                    }
+                    ZPaySurfaceCard(
+                        modifier = Modifier.weight(1f),
+                        onClick = onNavigateAnalytics,
+                        contentPadding = PaddingValues(12.dp)
+                    ) {
+                        Column {
+                            Text("30-Day Spend", style = MaterialTheme.typography.labelSmall, color = tokens.textTertiary)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = if (prefs.balanceHidden) "••••" else CurrencyConverter.format(uiState.analytics.monthlySpendingEgp, prefs.selectedCurrency),
+                                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                color = tokens.textPrimary
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Quick Actions
+        // Restrained Quick Actions (Consistent Neutral Surfaces + Jade on Tap/Pay)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                QuickActionButton("Send", Icons.AutoMirrored.Rounded.Send, ElectricViolet, onNavigateSend)
-                QuickActionButton("Receive", Icons.Rounded.QrCode2, CyanAccent, onNavigateReceive)
-                QuickActionButton("Top Up", Icons.Rounded.AddCard, SuccessGreen, onNavigateTopUp)
-                QuickActionButton("Pay", Icons.Rounded.Payments, WarningAmber, onNavigatePayCenter)
+                QuickActionTile("Send", Icons.AutoMirrored.Rounded.Send, onNavigateSend)
+                QuickActionTile("Receive", Icons.Rounded.QrCode2, onNavigateReceive)
+                QuickActionTile("Top Up", Icons.Rounded.Add, onNavigateTopUp)
+                QuickActionTile("Pay", Icons.Rounded.Payments, onNavigatePayCenter)
             }
         }
 
-        // Promotional Banners
+        // Focused zPay Tap Shortcut Strip
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                item {
-                    PromoBannerCard(
-                        badge = "SIGNATURE FEATURE",
-                        title = "Try zPay Tap Motion Pay",
-                        subtitle = "Simulate contactless payments using your phone's gyroscope & accelerometer.",
-                        accent = CyanAccent,
-                        icon = Icons.Rounded.Contactless,
-                        onClick = onNavigateTap
-                    )
-                }
-                item {
-                    PromoBannerCard(
-                        badge = "DEMO FX",
-                        title = "Multi-Currency Display",
-                        subtitle = "View your wallet in EGP, USD, or EUR with instant demo rates.",
-                        accent = ElectricViolet,
-                        icon = Icons.Rounded.TrendingUp,
-                        onClick = onNavigateWallet
-                    )
+            ZPaySurfaceCard(
+                onClick = onNavigateTap,
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(tokens.accentInteractive.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.Contactless, null, tint = tokens.accentInteractive, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("zPay Tap", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary, fontWeight = FontWeight.SemiBold)
+                            Text("Calibrated motion contactless simulator", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                        }
+                    }
+                    Text("Open", style = MaterialTheme.typography.labelMedium, color = tokens.accentInteractive)
                 }
             }
         }
 
-        // Virtual Card Preview
+        // Active Virtual Card Preview
         uiState.activeCard?.let { card ->
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader(title = "Virtual Debit Card", actionLabel = "Manage Cards", onActionClick = onNavigateCards)
+                Column(verticalArrangement = Arrangement.spacedBy(ZPaySpacing.sm)) {
+                    SectionHeader(title = "Active Card", actionLabel = "Manage", onActionClick = onNavigateCards)
                     VirtualCardView(card = card, revealDetails = false, onClick = onNavigateCards)
                 }
             }
         }
 
-        // Monthly Overview / Spending Stats
+        // Compact Monthly Budget Overview
         item {
             val budgetRatio = (uiState.analytics.monthlySpendingEgp / prefs.monthlyBudgetEgp).toFloat().coerceIn(0f, 1f)
-            GlassCard(onClick = onNavigateAnalytics) {
+            ZPaySurfaceCard(onClick = onNavigateAnalytics) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("Monthly Overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Tap for full spending analytics", style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
-                        }
-                        DemoBadge("${(budgetRatio * 100).toInt()}% OF BUDGET", if (budgetRatio > 0.85f) WarningAmber else SuccessGreen)
+                        Text("Monthly Budget", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                        Text(
+                            "${(budgetRatio * 100).toInt()}% used",
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            color = if (budgetRatio > 0.85f) tokens.warning else tokens.textSecondary
+                        )
                     }
                     LinearProgressIndicator(
                         progress = { budgetRatio },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(999.dp)),
-                        color = ElectricViolet,
-                        trackColor = zColors.glassBorder
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
+                        color = if (budgetRatio > 0.85f) tokens.warning else tokens.accentInteractive,
+                        trackColor = tokens.surfaceSubtle
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
-                            "Spent: ${CurrencyConverter.format(uiState.analytics.monthlySpendingEgp, prefs.selectedCurrency)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = zColors.mutedText
+                            CurrencyConverter.format(uiState.analytics.monthlySpendingEgp, prefs.selectedCurrency),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = tokens.textSecondary
                         )
                         Text(
-                            "Budget: ${CurrencyConverter.format(prefs.monthlyBudgetEgp, prefs.selectedCurrency)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = CyanAccent
+                            "of ${CurrencyConverter.format(prefs.monthlyBudgetEgp, prefs.selectedCurrency)}",
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = tokens.textTertiary
                         )
                     }
                 }
             }
         }
 
-        // Upcoming Simulated Payments
+        // Upcoming Simulated Bills
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeader(title = "Upcoming Simulated Bills", actionLabel = "Pay Center", onActionClick = onNavigatePayCenter)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ZPaySpacing.sm)) {
+                SectionHeader(title = "Upcoming Bills", actionLabel = "Pay Center", onActionClick = onNavigatePayCenter)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(ZPaySpacing.sm)) {
                     items(DemoCatalog.upcomingPayments) { item ->
-                        GlassCard(
-                            modifier = Modifier.width(210.dp),
+                        ZPaySurfaceCard(
+                            modifier = Modifier.width(196.dp),
                             onClick = onNavigatePayCenter,
                             contentPadding = PaddingValues(14.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.Schedule, null, tint = WarningAmber, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(item.dueLabel, style = MaterialTheme.typography.labelSmall, color = WarningAmber)
-                                }
-                                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(item.dueLabel, style = MaterialTheme.typography.labelSmall, color = tokens.warning)
+                                Text(item.title, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
                                 Text(
                                     CurrencyConverter.format(item.amountEgp, prefs.selectedCurrency),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = CyanAccent,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = tokens.textPrimary,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
@@ -383,28 +361,31 @@ fun DashboardScreen(
             }
         }
 
-        // Recent Transactions
+        // Recent Activity
         item {
-            SectionHeader(title = "Recent Activity", actionLabel = "See All", onActionClick = onNavigateWallet)
-        }
-        item {
-            GlassCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                Column {
-                    val recent = uiState.transactions.take(5)
-                    if (recent.isEmpty()) {
-                        Text(
-                            "No transactions yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = zColors.mutedText,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    } else {
-                        recent.forEach { tx ->
-                            TransactionRow(
-                                transaction = tx,
-                                currency = prefs.selectedCurrency,
-                                onClick = { onOpenReceipt(tx) }
+            Column(verticalArrangement = Arrangement.spacedBy(ZPaySpacing.sm)) {
+                SectionHeader(title = "Recent Activity", actionLabel = "See All", onActionClick = onNavigateWallet)
+                ZPaySurfaceCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+                    Column {
+                        val recent = uiState.transactions.take(5)
+                        if (recent.isEmpty()) {
+                            Text(
+                                "No transactions yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = tokens.textSecondary,
+                                modifier = Modifier.padding(12.dp)
                             )
+                        } else {
+                            recent.forEachIndexed { idx, tx ->
+                                TransactionRow(
+                                    transaction = tx,
+                                    currency = prefs.selectedCurrency,
+                                    onClick = { onOpenReceipt(tx) }
+                                )
+                                if (idx < recent.lastIndex) {
+                                    HorizontalDivider(color = tokens.separator)
+                                }
+                            }
                         }
                     }
                 }
@@ -414,71 +395,30 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun QuickActionButton(
+private fun QuickActionTile(
     label: String,
     icon: ImageVector,
-    tint: Color,
     onClick: () -> Unit
 ) {
-    val zColors = LocalZPayColors.current
+    val tokens = LocalZPayTokens.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier
+            .clip(RoundedCornerShape(ZPayRadius.md))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(60.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(zColors.glassSurface)
-                .border(1.dp, zColors.glassBorder, RoundedCornerShape(18.dp)),
+                .size(54.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(tokens.surfaceElevated)
+                .border(1.dp, tokens.borderSubtle, RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-            }
+            Icon(icon, contentDescription = label, tint = tokens.textPrimary, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onBackground)
-    }
-}
-
-@Composable
-private fun PromoBannerCard(
-    badge: String,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    val zColors = LocalZPayColors.current
-    GlassCard(
-        modifier = Modifier.width(285.dp),
-        onClick = onClick,
-        contentPadding = PaddingValues(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                DemoBadge(badge, accent)
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = zColors.mutedText)
-            }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, null, tint = accent, modifier = Modifier.size(26.dp))
-            }
-        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
     }
 }
