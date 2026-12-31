@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "design-skills": {
+      "serverUrl": "https://mcp.antigravityskills.org/mcp"
+    },
+    "developer-knowledge": {
+      "serverUrl": "https://developerknowledge.googleapis.com/mcp"
+    }
+  }
+}
