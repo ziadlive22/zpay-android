@@ -33,9 +33,9 @@ enum class TransactionCategory(val label: String) {
 }
 
 enum class CardDesign(val title: String, val subtitle: String) {
-    OBSIDIAN_VIOLET("Obsidian Matte", "Signature Virtual Debit"),
-    CYBER_CYAN("Brushed Titanium", "Contactless Tap Edition"),
-    MIDNIGHT_GOLD("Deep Alpine", "Executive Demo Card")
+    OBSIDIAN_VIOLET("Carbon Noir", "Signature Virtual Debit"),
+    CYBER_CYAN("Glacier Titanium", "Contactless Tap Edition"),
+    MIDNIGHT_GOLD("Warm Champagne", "Executive Demo Card")
 }
 
 enum class TapSensitivity(

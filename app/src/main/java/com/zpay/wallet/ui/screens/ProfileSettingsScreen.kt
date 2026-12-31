@@ -2,6 +2,7 @@ package com.zpay.wallet.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,28 +11,30 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Sensors
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,18 +43,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.zpay.wallet.data.model.AppLanguage
 import com.zpay.wallet.data.model.Currency
 import com.zpay.wallet.data.model.TapSensitivity
 import com.zpay.wallet.data.model.TapSmoothing
 import com.zpay.wallet.data.model.ThemeMode
+import com.zpay.wallet.ui.components.ZPayGlassDialog
+import com.zpay.wallet.ui.components.ZPayPrimaryButton
 import com.zpay.wallet.ui.components.ZPaySecondaryButton
+import com.zpay.wallet.ui.components.ZPaySegmentedControl
 import com.zpay.wallet.ui.components.ZPaySurfaceCard
+import com.zpay.wallet.ui.components.ZPayTextField
 import com.zpay.wallet.ui.theme.LiquidGlassSurface
 import com.zpay.wallet.ui.theme.LiquidGlassVariant
 import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayAmbientCanvas
 import com.zpay.wallet.ui.theme.ZPayRadius
 import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
@@ -91,206 +102,243 @@ fun ProfileSettingsScreen(
         .joinToString("") { it.first().uppercase() }
         .ifBlank { "ZP" }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(tokens.bgPrimary)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.md, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Profile", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
-                LiquidGlassSurface(
-                    modifier = Modifier.size(44.dp),
-                    variant = LiquidGlassVariant.REGULAR,
-                    cornerRadius = ZPayRadius.pill,
-                    onClick = onOpenNotifications
-                ) {
-                    Icon(
-                        Icons.Rounded.Notifications,
-                        contentDescription = "Notifications",
-                        tint = tokens.textPrimary,
-                        modifier = Modifier.align(Alignment.Center).size(20.dp)
-                    )
-                }
-            }
-        }
-
-        item {
-            ZPaySurfaceCard {
+    ZPayAmbientCanvas(glowCenterYFraction = 0.04f) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.md, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(CircleShape)
-                                .background(tokens.surfaceSubtle)
-                                .border(1.dp, tokens.borderSubtle, CircleShape),
-                            contentAlignment = Alignment.Center
+                    Text("Profile", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
+                    LiquidGlassSurface(
+                        modifier = Modifier.size(44.dp),
+                        variant = LiquidGlassVariant.REGULAR,
+                        cornerRadius = ZPayRadius.pill,
+                        onClick = onOpenNotifications
+                    ) {
+                        Icon(
+                            Icons.Rounded.Notifications,
+                            contentDescription = "Notifications",
+                            tint = tokens.textPrimary,
+                            modifier = Modifier.align(Alignment.Center).size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            // Identity Hero Banner
+            item {
+                ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.accentSoft)
+                                    .border(1.dp, tokens.accentInteractive.copy(alpha = 0.35f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(initials, color = tokens.accentInteractive, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(prefs.profile.fullName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
+                                Text(prefs.profile.username, style = MaterialTheme.typography.bodySmall, color = tokens.accentInteractive, fontWeight = FontWeight.Medium)
+                                Text(prefs.profile.email, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                                Text(prefs.profile.phone, style = MaterialTheme.typography.labelSmall, color = tokens.textTertiary)
+                            }
+                        }
+                        LiquidGlassSurface(
+                            modifier = Modifier.size(40.dp),
+                            variant = LiquidGlassVariant.REGULAR,
+                            cornerRadius = ZPayRadius.pill,
+                            onClick = { showEditProfileDialog = true }
                         ) {
-                            Text(initials, color = tokens.textPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = "Edit Profile",
+                                tint = tokens.textPrimary,
+                                modifier = Modifier.align(Alignment.Center).size(18.dp)
+                            )
                         }
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text(prefs.profile.fullName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
-                            Text(prefs.profile.username, style = MaterialTheme.typography.bodySmall, color = tokens.accentInteractive)
-                            Text(prefs.profile.email, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                            Text(prefs.profile.phone, style = MaterialTheme.typography.labelSmall, color = tokens.textTertiary)
-                        }
-                    }
-                    IconButton(onClick = { showEditProfileDialog = true }) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit Profile", tint = tokens.textSecondary)
                     }
                 }
             }
-        }
 
-        // Appearance & Accessibility
-        item {
-            ZPaySurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Appearance & Accessibility", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+            // Appearance & Accessibility
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Appearance & accessibility", style = MaterialTheme.typography.labelMedium, color = tokens.textTertiary)
+                    ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Theme", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                ZPaySegmentedControl(
+                                    options = ThemeMode.entries,
+                                    selectedOption = prefs.themeMode,
+                                    labelFor = { it.label },
+                                    onSelect = onSelectTheme
+                                )
+                            }
 
-                    Text("Theme", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeMode.entries.forEach { mode ->
-                            FilterChip(selected = prefs.themeMode == mode, onClick = { onSelectTheme(mode) }, label = { Text(mode.label) })
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Display currency", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                ZPaySegmentedControl(
+                                    options = Currency.entries,
+                                    selectedOption = prefs.selectedCurrency,
+                                    labelFor = { it.code },
+                                    onSelect = onSelectCurrency
+                                )
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Language", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                ZPaySegmentedControl(
+                                    options = AppLanguage.entries,
+                                    selectedOption = prefs.language,
+                                    labelFor = { it.label },
+                                    onSelect = onSelectLanguage
+                                )
+                            }
+
+                            HorizontalDivider(color = tokens.separator)
+
+                            SettingSwitchRow(
+                                title = "Reduced transparency",
+                                subtitle = "Replaces Liquid Glass translucency with high-contrast opaque surfaces",
+                                checked = prefs.reducedTransparency,
+                                onCheckedChange = onToggleReducedTransparency
+                            )
+                            SettingSwitchRow(
+                                title = "Reduced motion",
+                                subtitle = "Minimizes spring physics, specular shifts, and pulsing waves",
+                                checked = prefs.reducedMotion,
+                                onCheckedChange = onToggleReducedMotion
+                            )
                         }
                     }
-
-                    Text("Display Currency", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Currency.entries.forEach { currency ->
-                            FilterChip(selected = prefs.selectedCurrency == currency, onClick = { onSelectCurrency(currency) }, label = { Text(currency.code) })
-                        }
-                    }
-
-                    Text("Language", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppLanguage.entries.forEach { lang ->
-                            FilterChip(selected = prefs.language == lang, onClick = { onSelectLanguage(lang) }, label = { Text(lang.label) })
-                        }
-                    }
-
-                    SettingSwitchRow(
-                        title = "Reduced Transparency",
-                        subtitle = "Replaces Liquid Glass translucency with high-contrast opaque surfaces",
-                        checked = prefs.reducedTransparency,
-                        onCheckedChange = onToggleReducedTransparency
-                    )
-                    SettingSwitchRow(
-                        title = "Reduced Motion",
-                        subtitle = "Minimizes transitions, specular shifts, and pulsing animations",
-                        checked = prefs.reducedMotion,
-                        onCheckedChange = onToggleReducedMotion
-                    )
                 }
             }
-        }
 
-        // Gyroscope & zPay Tap Controls
-        item {
-            ZPaySurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("zPay Tap & Gyroscope", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+            // Gyroscope & zPay Tap
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("zPay Tap & gyroscope", style = MaterialTheme.typography.labelMedium, color = tokens.textTertiary)
+                    ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Tap sensitivity", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                ZPaySegmentedControl(
+                                    options = TapSensitivity.entries,
+                                    selectedOption = prefs.tapSensitivity,
+                                    labelFor = { it.shortLabel },
+                                    onSelect = onSelectTapSensitivity
+                                )
+                            }
 
-                    Text("Sensitivity", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TapSensitivity.entries.forEach { sens ->
-                            FilterChip(selected = prefs.tapSensitivity == sens, onClick = { onSelectTapSensitivity(sens) }, label = { Text(sens.shortLabel) })
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Gyroscope smoothing", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                                ZPaySegmentedControl(
+                                    options = TapSmoothing.entries,
+                                    selectedOption = prefs.tapSmoothing,
+                                    labelFor = { it.shortLabel },
+                                    onSelect = onSelectTapSmoothing
+                                )
+                            }
+
+                            HorizontalDivider(color = tokens.separator)
+
+                            SettingSwitchRow(
+                                title = "Invert pitch axis",
+                                subtitle = "Reverses forward tilt orientation if needed",
+                                checked = prefs.invertTapAxis,
+                                onCheckedChange = onToggleInvertAxis
+                            )
+                            SettingSwitchRow(
+                                title = "Haptic feedback",
+                                subtitle = "Vibrate when a simulated tap gesture is recognized",
+                                checked = prefs.hapticFeedbackEnabled,
+                                onCheckedChange = onToggleHaptics
+                            )
+
+                            HorizontalDivider(color = tokens.separator)
+
+                            SettingsActionRow(
+                                icon = Icons.Rounded.Sensors,
+                                label = "Sensor Diagnostics",
+                                subtitle = "Live horizon, bias calibration & telemetry",
+                                onClick = onOpenSensorDiagnostics
+                            )
                         }
                     }
-
-                    Text("Gyroscope Smoothing", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TapSmoothing.entries.forEach { sm ->
-                            FilterChip(selected = prefs.tapSmoothing == sm, onClick = { onSelectTapSmoothing(sm) }, label = { Text(sm.shortLabel) })
-                        }
-                    }
-
-                    SettingSwitchRow(
-                        title = "Invert Pitch Axis",
-                        subtitle = "Reverses forward tilt orientation if needed",
-                        checked = prefs.invertTapAxis,
-                        onCheckedChange = onToggleInvertAxis
-                    )
-                    SettingSwitchRow(
-                        title = "Haptic Feedback",
-                        subtitle = "Vibrate when a simulated tap gesture is recognized",
-                        checked = prefs.hapticFeedbackEnabled,
-                        onCheckedChange = onToggleHaptics
-                    )
-                    ZPaySecondaryButton(
-                        text = "Open Sensor Diagnostics",
-                        icon = Icons.Rounded.Sensors,
-                        onClick = onOpenSensorDiagnostics,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
-        }
 
-        // Security & Notifications
-        item {
-            ZPaySurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Security & Alerts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
-                    SettingSwitchRow(
-                        title = "Biometric Simulation",
-                        subtitle = "Allow simulated biometric unlock",
-                        checked = prefs.biometricEnabled,
-                        onCheckedChange = onToggleBiometric
-                    )
-                    SettingSwitchRow(
-                        title = "In-App Notifications",
-                        subtitle = "Show alerts for transfers, requests, and tap payments",
-                        checked = prefs.notificationsEnabled,
-                        onCheckedChange = onToggleNotifications
-                    )
-                    ZPaySecondaryButton(
-                        text = "Change Demo PIN (Current: ${prefs.pinCode})",
-                        icon = Icons.Rounded.Lock,
-                        onClick = { showChangePinDialog = true },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+            // Security & Alerts
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Security & alerts", style = MaterialTheme.typography.labelMedium, color = tokens.textTertiary)
+                    ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            SettingSwitchRow(
+                                title = "Biometric simulation",
+                                subtitle = "Allow simulated biometric unlock",
+                                checked = prefs.biometricEnabled,
+                                onCheckedChange = onToggleBiometric
+                            )
+                            SettingSwitchRow(
+                                title = "In-app notifications",
+                                subtitle = "Show alerts for transfers, requests, and tap payments",
+                                checked = prefs.notificationsEnabled,
+                                onCheckedChange = onToggleNotifications
+                            )
+                            HorizontalDivider(color = tokens.separator)
+                            SettingsActionRow(
+                                icon = Icons.Rounded.Lock,
+                                label = "Change Demo PIN",
+                                subtitle = "Current PIN: ${prefs.pinCode}",
+                                onClick = { showChangePinDialog = true }
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        // Support, About & Sign Out
-        item {
-            ZPaySurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { showHelpDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.AutoMirrored.Rounded.HelpOutline, null, tint = tokens.textSecondary)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Help & Support", color = tokens.textPrimary)
-                        }
-                    }
-                    TextButton(onClick = { showAboutDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Info, null, tint = tokens.textSecondary)
-                            Spacer(Modifier.width(10.dp))
-                            Text("About zPay", color = tokens.textPrimary)
-                        }
-                    }
-                    TextButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Logout, null, tint = tokens.error)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Sign Out", color = tokens.error)
-                        }
+            // Support, About & Sign Out
+            item {
+                ZPaySurfaceCard(contentPadding = PaddingValues(horizontal = ZPaySpacing.lg, vertical = 8.dp)) {
+                    Column {
+                        SettingsActionRow(
+                            icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                            label = "Help & Support",
+                            onClick = { showHelpDialog = true }
+                        )
+                        HorizontalDivider(color = tokens.separator)
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Info,
+                            label = "About zPay",
+                            subtitle = "Version 3.0.0",
+                            onClick = { showAboutDialog = true }
+                        )
+                        HorizontalDivider(color = tokens.separator)
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Logout,
+                            label = "Sign Out",
+                            tint = tokens.error,
+                            onClick = onSignOut
+                        )
                     }
                 }
             }
@@ -302,89 +350,126 @@ fun ProfileSettingsScreen(
         var username by remember { mutableStateOf(prefs.profile.username) }
         var email by remember { mutableStateOf(prefs.profile.email) }
         var phone by remember { mutableStateOf(prefs.profile.phone) }
-        AlertDialog(
-            onDismissRequest = { showEditProfileDialog = false },
-            title = { Text("Edit Profile") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true)
-                    OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username") }, singleLine = true)
-                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
-                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (name.isNotBlank() && username.isNotBlank()) {
-                        onUpdateProfile(name, username, email, phone)
-                        showEditProfileDialog = false
-                    }
-                }) { Text("Save", color = tokens.accentInteractive) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditProfileDialog = false }) { Text("Cancel") }
+
+        ZPayGlassDialog(
+            title = "Edit Profile",
+            subtitle = "Updates your local simulated zPay identity.",
+            onDismiss = { showEditProfileDialog = false }
+        ) {
+            ZPayTextField(value = name, onValueChange = { name = it }, label = "Full Name")
+            ZPayTextField(value = username, onValueChange = { username = it }, label = "Username")
+            ZPayTextField(value = email, onValueChange = { email = it }, label = "Email")
+            ZPayTextField(value = phone, onValueChange = { phone = it }, label = "Phone")
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                ZPaySecondaryButton(text = "Cancel", onClick = { showEditProfileDialog = false }, modifier = Modifier.weight(1f))
+                ZPayPrimaryButton(
+                    text = "Save",
+                    useAccentTint = true,
+                    onClick = {
+                        if (name.isNotBlank() && username.isNotBlank()) {
+                            onUpdateProfile(name, username, email, phone)
+                            showEditProfileDialog = false
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
-        )
+        }
     }
 
     if (showChangePinDialog) {
         var newPin by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showChangePinDialog = false },
-            title = { Text("Change Demo PIN") },
-            text = {
-                OutlinedTextField(
-                    value = newPin,
-                    onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) newPin = it },
-                    label = { Text("New 4-Digit PIN") },
-                    singleLine = true
+        ZPayGlassDialog(
+            title = "Change Demo PIN",
+            subtitle = "Enter a new 4-digit local demo PIN.",
+            onDismiss = { showChangePinDialog = false }
+        ) {
+            ZPayTextField(
+                value = newPin,
+                onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) newPin = it },
+                label = "New 4-Digit PIN",
+                placeholder = "••••",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                ZPaySecondaryButton(text = "Cancel", onClick = { showChangePinDialog = false }, modifier = Modifier.weight(1f))
+                ZPayPrimaryButton(
+                    text = "Update",
+                    useAccentTint = true,
+                    enabled = newPin.length == 4,
+                    onClick = { onUpdatePin(newPin); showChangePinDialog = false },
+                    modifier = Modifier.weight(1f)
                 )
-            },
-            confirmButton = {
-                TextButton(enabled = newPin.length == 4, onClick = { onUpdatePin(newPin); showChangePinDialog = false }) {
-                    Text("Update", color = tokens.accentInteractive)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showChangePinDialog = false }) { Text("Cancel") }
             }
-        )
+        }
     }
 
     if (showHelpDialog) {
-        AlertDialog(
-            onDismissRequest = { showHelpDialog = false },
-            title = { Text("Help & Support") },
-            text = {
-                Text(
-                    "zPay is a local fintech simulation.\n\n" +
-                        "• Default Demo PIN: ${prefs.pinCode}\n" +
-                        "• zPay Tap fuses calibrated gyroscope + linear acceleration (with manual fallback) to simulate contactless payments.\n" +
-                        "• Use Sensor Diagnostics in Profile to inspect live gyro readings, bias, and sampling rate."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showHelpDialog = false }) { Text("Done", color = tokens.accentInteractive) }
-            }
-        )
+        ZPayGlassDialog(
+            title = "Help & Support",
+            onDismiss = { showHelpDialog = false }
+        ) {
+            Text(
+                text = "zPay is a local fintech simulation.\n\n" +
+                    "• Default Demo PIN: ${prefs.pinCode}\n" +
+                    "• zPay Tap fuses calibrated gyroscope + linear acceleration (with manual fallback) to simulate contactless payments.\n" +
+                    "• Open Sensor Diagnostics to view live pitch/roll horizon, bias calibration, and sampling rate.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.textSecondary
+            )
+            ZPayPrimaryButton(text = "Done", useAccentTint = true, onClick = { showHelpDialog = false }, modifier = Modifier.fillMaxWidth())
+        }
     }
 
     if (showAboutDialog) {
-        AlertDialog(
-            onDismissRequest = { showAboutDialog = false },
-            title = { Text("About zPay") },
-            text = {
-                Text(
-                    "zPay v2.0 — Money, simplified.\n" +
-                        "Package: com.zpay.wallet\n\n" +
-                        "Built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, and calibrated Android SensorManager fusion.\n\n" +
-                        "Disclaimer: Fictional accounts, cards, and local simulations only. Never connects to real banks or NFC payment networks."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showAboutDialog = false }) { Text("Close", color = tokens.accentInteractive) }
+        ZPayGlassDialog(
+            title = "About zPay",
+            subtitle = "v3.0.0 • Money, simplified.",
+            onDismiss = { showAboutDialog = false }
+        ) {
+            Text(
+                text = "Package: com.zpay.wallet\n\n" +
+                    "Built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, optical Liquid Glass chrome, and calibrated Android SensorManager fusion.\n\n" +
+                    "Disclaimer: Fictional accounts, cards, and local simulations only. Never connects to real banks or NFC payment networks.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.textSecondary
+            )
+            ZPayPrimaryButton(text = "Close", useAccentTint = true, onClick = { showAboutDialog = false }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    icon: ImageVector,
+    label: String,
+    subtitle: String? = null,
+    tint: Color = LocalZPayTokens.current.textPrimary,
+    onClick: () -> Unit
+) {
+    val tokens = LocalZPayTokens.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(ZPayRadius.sm))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(label, style = MaterialTheme.typography.titleSmall, color = tint, fontWeight = FontWeight.Medium)
+                if (!subtitle.isNullOrBlank()) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.textTertiary)
+                }
             }
-        )
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = tokens.textTertiary, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -406,6 +491,16 @@ private fun SettingSwitchRow(
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = tokens.accentInteractive,
+                uncheckedThumbColor = tokens.textSecondary,
+                uncheckedTrackColor = tokens.surfaceSubtle,
+                uncheckedBorderColor = tokens.borderSubtle
+            )
+        )
     }
 }

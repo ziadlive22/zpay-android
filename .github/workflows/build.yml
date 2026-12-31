@@ -80,10 +80,10 @@ jobs:
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0-debug
-          name: zPay v2.0.0 (Debug APK — Liquid Glass & Gyroscope Overhaul)
+          tag_name: v3.0.0-debug
+          name: zPay v3.0.0 (Debug APK — Graphite & Glacier Optical Redesign)
           body: |
-            Automated cloud build of **zPay v2.0.0** (`com.zpay.wallet`) — Full UI/UX Reconstruction, Liquid Glass Material System, and Re-Engineered Gyroscope Pipeline.
+            Automated cloud build of **zPay v3.0.0** (`com.zpay.wallet`) — Full Studio Redesign: Graphite Vault & Porcelain design system, Optical Liquid Glass chrome with spring-gliding tab lens, 3D parallax card carousel, bespoke segmented controls & glass sheets, interactive tap-to-inspect analytics, and live Attitude Horizon on zPay Tap & Sensor Diagnostics.
 
             - **APK File**: `zpay-debug.apk`
             - **Size**: ${{ steps.verify_apk.outputs.apk_size }} bytes

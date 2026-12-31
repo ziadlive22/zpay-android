@@ -1,6 +1,5 @@
 package com.zpay.wallet.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,21 +13,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,18 +34,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.zpay.wallet.data.local.TransactionEntity
 import com.zpay.wallet.data.model.Currency
 import com.zpay.wallet.data.model.CurrencyConverter
 import com.zpay.wallet.data.model.TransactionCategory
 import com.zpay.wallet.data.model.TransactionStatus
 import com.zpay.wallet.data.repository.TransactionResult
+import com.zpay.wallet.ui.components.SplitAmountText
 import com.zpay.wallet.ui.components.TransactionRow
+import com.zpay.wallet.ui.components.ZPayEmptyState
+import com.zpay.wallet.ui.components.ZPayGlassDialog
+import com.zpay.wallet.ui.components.ZPayPillChip
 import com.zpay.wallet.ui.components.ZPayPrimaryButton
 import com.zpay.wallet.ui.components.ZPaySecondaryButton
+import com.zpay.wallet.ui.components.ZPaySegmentedControl
 import com.zpay.wallet.ui.components.ZPaySurfaceCard
+import com.zpay.wallet.ui.components.ZPayTextField
 import com.zpay.wallet.ui.theme.LocalZPayTokens
-import com.zpay.wallet.ui.theme.ZPayRadius
+import com.zpay.wallet.ui.theme.ZPayAmbientCanvas
 import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 import kotlinx.coroutines.launch
@@ -104,136 +105,137 @@ fun WalletScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(tokens.bgPrimary)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.md, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
-    ) {
-        item {
-            Text("Wallet", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
-        }
-
-        item {
-            ZPaySurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Currency.entries.forEach { currency ->
-                            FilterChip(
-                                selected = prefs.selectedCurrency == currency,
-                                onClick = { onSelectCurrency(currency) },
-                                label = { Text("${currency.code} (${currency.symbol})") }
-                            )
-                        }
-                    }
-
-                    Column {
-                        Text("Available Balance", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = CurrencyConverter.format(prefs.balanceEgp, prefs.selectedCurrency),
-                            style = MaterialTheme.typography.displayMedium,
-                            color = tokens.textPrimary
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = CurrencyConverter.demoRateSummary(prefs.selectedCurrency),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = tokens.textTertiary
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        ZPayPrimaryButton(
-                            text = "Top Up",
-                            icon = Icons.Rounded.Add,
-                            onClick = { showTopUpDialog = true },
-                            modifier = Modifier.weight(1f)
-                        )
-                        ZPaySecondaryButton(
-                            text = "Cards",
-                            icon = Icons.Rounded.CreditCard,
-                            onClick = onNavigateCards,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    ZPaySecondaryButton(
-                        text = "Receive via QR & Request",
-                        icon = Icons.Rounded.QrCode2,
-                        onClick = onNavigateReceive,
-                        modifier = Modifier.fillMaxWidth()
+    ZPayAmbientCanvas(glowCenterYFraction = 0.04f) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.md, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Wallet", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
+                    Text(
+                        CurrencyConverter.demoRateSummary(prefs.selectedCurrency),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.textTertiary
                     )
                 }
             }
-        }
 
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search merchant, handle, or reference") },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(ZPayRadius.md)
-            )
-        }
+            // Segmented Multi-Currency Switcher & Vault Balance
+            item {
+                ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ZPaySegmentedControl(
+                            options = Currency.entries,
+                            selectedOption = prefs.selectedCurrency,
+                            labelFor = { "${it.code} (${it.symbol})" },
+                            onSelect = onSelectCurrency
+                        )
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(DateFilter.entries) { filter ->
-                        FilterChip(
-                            selected = selectedDateFilter == filter,
-                            onClick = { selectedDateFilter = filter },
-                            label = { Text(filter.label) }
-                        )
-                    }
-                    item {
-                        FilterChip(
-                            selected = showPendingOnly,
-                            onClick = { showPendingOnly = !showPendingOnly },
-                            label = { Text("Pending") }
-                        )
-                    }
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
-                        FilterChip(
-                            selected = selectedCategory == null,
-                            onClick = { selectedCategory = null },
-                            label = { Text("All") }
-                        )
-                    }
-                    items(TransactionCategory.entries) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = if (selectedCategory == cat) null else cat },
-                            label = { Text(cat.label) }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Available balance", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                            SplitAmountText(
+                                formattedAmount = CurrencyConverter.format(prefs.balanceEgp, prefs.selectedCurrency),
+                                integerSize = 36.sp,
+                                decimalSize = 22.sp
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            ZPayPrimaryButton(
+                                text = "Top Up",
+                                icon = Icons.Rounded.Add,
+                                useAccentTint = true,
+                                onClick = { showTopUpDialog = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ZPaySecondaryButton(
+                                text = "Cards",
+                                icon = Icons.Rounded.CreditCard,
+                                onClick = onNavigateCards,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        ZPaySecondaryButton(
+                            text = "Receive via QR & Request",
+                            icon = Icons.Rounded.QrCode2,
+                            onClick = onNavigateReceive,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
-        }
 
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Transactions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
-                Text("${filteredTransactions.size} items", style = MaterialTheme.typography.bodySmall, color = tokens.textTertiary)
+            // Bespoke Search Field
+            item {
+                ZPayTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = "Search merchant, handle, or reference",
+                    leadingIcon = Icons.Rounded.Search
+                )
             }
-        }
 
-        item {
-            ZPaySurfaceCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+            // Refined Pill Filter Rails
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(DateFilter.entries) { filter ->
+                            ZPayPillChip(
+                                label = filter.label,
+                                selected = selectedDateFilter == filter,
+                                onClick = { selectedDateFilter = filter }
+                            )
+                        }
+                        item {
+                            ZPayPillChip(
+                                label = "Pending",
+                                selected = showPendingOnly,
+                                onClick = { showPendingOnly = !showPendingOnly }
+                            )
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            ZPayPillChip(
+                                label = "All",
+                                selected = selectedCategory == null,
+                                onClick = { selectedCategory = null }
+                            )
+                        }
+                        items(TransactionCategory.entries) { cat ->
+                            ZPayPillChip(
+                                label = cat.label,
+                                selected = selectedCategory == cat,
+                                onClick = { selectedCategory = if (selectedCategory == cat) null else cat }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Ledger", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+                    Text("${filteredTransactions.size} items", style = MaterialTheme.typography.bodySmall, color = tokens.textTertiary)
+                }
+            }
+
+            // Borderless inset-hairline ledger
+            item {
                 if (filteredTransactions.isEmpty()) {
-                    Text(
-                        text = "No transactions match your filters.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = tokens.textSecondary,
-                        modifier = Modifier.padding(14.dp)
+                    ZPayEmptyState(
+                        icon = Icons.Rounded.SearchOff,
+                        title = "No matching transactions",
+                        subtitle = "Try clearing a category, date filter, or search term."
                     )
                 } else {
                     Column {
@@ -244,7 +246,10 @@ fun WalletScreen(
                                 onClick = { onOpenReceipt(tx) }
                             )
                             if (idx < filteredTransactions.lastIndex) {
-                                HorizontalDivider(color = tokens.separator)
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 60.dp),
+                                    color = tokens.separator
+                                )
                             }
                         }
                     }
@@ -256,52 +261,62 @@ fun WalletScreen(
     if (showTopUpDialog) {
         var amountInput by remember { mutableStateOf("1000") }
         var error by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
-            onDismissRequest = { showTopUpDialog = false },
-            title = { Text("Simulated Top Up") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Add simulated EGP funds to your local wallet.", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedTextField(
-                        value = amountInput,
-                        onValueChange = { amountInput = it; error = null },
-                        label = { Text("Amount (EGP)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true
+
+        ZPayGlassDialog(
+            title = "Simulated Top Up",
+            subtitle = "Add demo EGP funds to your local wallet.",
+            onDismiss = { showTopUpDialog = false }
+        ) {
+            ZPayTextField(
+                value = amountInput,
+                onValueChange = { amountInput = it; error = null },
+                label = "Amount (EGP)",
+                placeholder = "1000",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = error != null
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("500", "2000", "5000").forEach { preset ->
+                    ZPayPillChip(
+                        label = "E£$preset",
+                        selected = amountInput == preset,
+                        onClick = { amountInput = preset; error = null },
+                        modifier = Modifier.weight(1f)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("500", "2000", "5000").forEach { preset ->
-                            FilterChip(selected = amountInput == preset, onClick = { amountInput = preset }, label = { Text("E£$preset") })
-                        }
-                    }
-                    if (error != null) {
-                        Text(error!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
-                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val value = amountInput.toDoubleOrNull()
-                    if (value == null || value <= 0.0) {
-                        error = "Enter a valid positive amount."
-                    } else {
-                        scope.launch {
-                            when (val res = onTopUp(value, "Simulated Demo Reload")) {
-                                is TransactionResult.Success -> {
-                                    showTopUpDialog = false
-                                    onOpenReceipt(res.transaction)
+            }
+            if (error != null) {
+                Text(error!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                ZPaySecondaryButton(
+                    text = "Cancel",
+                    onClick = { showTopUpDialog = false },
+                    modifier = Modifier.weight(1f)
+                )
+                ZPayPrimaryButton(
+                    text = "Add Funds",
+                    useAccentTint = true,
+                    onClick = {
+                        val value = amountInput.toDoubleOrNull()
+                        if (value == null || value <= 0.0) {
+                            error = "Enter a valid positive amount."
+                        } else {
+                            scope.launch {
+                                when (val res = onTopUp(value, "Simulated Demo Reload")) {
+                                    is TransactionResult.Success -> {
+                                        showTopUpDialog = false
+                                        onOpenReceipt(res.transaction)
+                                    }
+                                    is TransactionResult.Failure -> error = res.reason
                                 }
-                                is TransactionResult.Failure -> error = res.reason
                             }
                         }
-                    }
-                }) {
-                    Text("Add Funds", color = tokens.accentInteractive)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTopUpDialog = false }) { Text("Cancel") }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
-        )
+        }
     }
 }

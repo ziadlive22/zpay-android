@@ -1,23 +1,23 @@
 package com.zpay.wallet.ui.screens
 
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.RequestQuote
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,12 +37,17 @@ import com.zpay.wallet.data.local.PaymentRequestEntity
 import com.zpay.wallet.data.model.CurrencyConverter
 import com.zpay.wallet.ui.components.QrCodeImage
 import com.zpay.wallet.ui.components.StatusPill
+import com.zpay.wallet.ui.components.ZPayEmptyState
 import com.zpay.wallet.ui.components.ZPayPrimaryButton
 import com.zpay.wallet.ui.components.ZPaySecondaryButton
 import com.zpay.wallet.ui.components.ZPaySurfaceCard
+import com.zpay.wallet.ui.components.ZPayTextField
 import com.zpay.wallet.ui.components.ZPayTopBar
 import com.zpay.wallet.ui.components.formatRelativeTimestamp
+import com.zpay.wallet.ui.theme.LiquidGlassSurface
+import com.zpay.wallet.ui.theme.LiquidGlassVariant
 import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayAmbientCanvas
 import com.zpay.wallet.ui.theme.ZPayRadius
 import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
@@ -70,130 +75,150 @@ fun ReceiveMoneyScreen(
         else "zpay://demo-pay?user=${prefs.profile.username}"
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(tokens.bgPrimary)
-            .statusBarsPadding()
-    ) {
-        ZPayTopBar(title = "Receive Money", onBack = onBack)
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.xs, bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
+    ZPayAmbientCanvas(glowCenterYFraction = 0.08f) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            item {
-                ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
-                    Column(
+            ZPayTopBar(title = "Receive Money", onBack = onBack)
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.xs, bottom = 48.dp),
+                verticalArrangement = Arrangement.spacedBy(ZPaySpacing.lg)
+            ) {
+                item {
+                    LiquidGlassSurface(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        variant = LiquidGlassVariant.REGULAR,
+                        cornerRadius = ZPayRadius.xl,
+                        contentPadding = PaddingValues(ZPaySpacing.lg)
                     ) {
-                        StatusPill("Simulated zPay QR", tokens.textSecondary)
-                        QrCodeImage(payload = qrPayload, size = 200.dp)
-                        Text(prefs.profile.fullName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
-                        Text(prefs.profile.username, style = MaterialTheme.typography.bodyMedium, color = tokens.accentInteractive)
-                        if (copiedNotice) {
-                            Text("Copied handle to clipboard", color = tokens.success, style = MaterialTheme.typography.labelSmall)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            StatusPill("Simulated zPay QR", tokens.accentInteractive)
+                            QrCodeImage(payload = qrPayload, size = 206.dp)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(prefs.profile.fullName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
+                                Text(prefs.profile.username, style = MaterialTheme.typography.bodyMedium, color = tokens.accentInteractive)
+                            }
+                            if (copiedNotice) {
+                                Text("Copied handle to clipboard", color = tokens.success, style = MaterialTheme.typography.labelSmall)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                ZPaySecondaryButton(
+                                    text = "Copy ID",
+                                    icon = Icons.Rounded.ContentCopy,
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(prefs.profile.username))
+                                        copiedNotice = true
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ZPayPrimaryButton(
+                                    text = "Share",
+                                    icon = Icons.Rounded.Share,
+                                    useAccentTint = true,
+                                    onClick = {
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, "Pay me on zPay Demo (${prefs.profile.username}): $qrPayload")
+                                        }
+                                        context.startActivity(Intent.createChooser(shareIntent, "Share zPay Request"))
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                            ZPaySecondaryButton(
-                                text = "Copy ID",
-                                icon = Icons.Rounded.ContentCopy,
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(prefs.profile.username))
-                                    copiedNotice = true
-                                },
-                                modifier = Modifier.weight(1f)
+                    }
+                }
+
+                item {
+                    ZPaySurfaceCard(contentPadding = PaddingValues(ZPaySpacing.lg)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Create payment request", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+                            ZPayTextField(
+                                value = requestedAmount,
+                                onValueChange = { requestedAmount = it },
+                                label = "Requested Amount (EGP)",
+                                placeholder = "0.00",
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                             )
-                            ZPaySecondaryButton(
-                                text = "Share",
-                                icon = Icons.Rounded.Share,
+                            ZPayTextField(
+                                value = payerLabel,
+                                onValueChange = { payerLabel = it },
+                                label = "From (Optional)",
+                                placeholder = "Name or @handle"
+                            )
+                            ZPayTextField(
+                                value = requestNote,
+                                onValueChange = { requestNote = it },
+                                label = "Note",
+                                placeholder = "Dinner split, tickets..."
+                            )
+                            ZPayPrimaryButton(
+                                text = "Generate Request",
+                                useAccentTint = true,
+                                enabled = (requestedAmount.toDoubleOrNull() ?: 0.0) > 0.0,
                                 onClick = {
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, "Pay me on zPay Demo (${prefs.profile.username}): $qrPayload")
+                                    val amt = requestedAmount.toDoubleOrNull() ?: return@ZPayPrimaryButton
+                                    onCreateRequest(payerLabel, amt, requestNote)
+                                    requestedAmount = ""
+                                    payerLabel = ""
+                                    requestNote = ""
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    Text("Request history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+                }
+
+                item {
+                    if (uiState.paymentRequests.isEmpty()) {
+                        ZPayEmptyState(
+                            icon = Icons.Rounded.RequestQuote,
+                            title = "No payment requests",
+                            subtitle = "Create a simulated request above to test incoming fulfillment."
+                        )
+                    } else {
+                        Column {
+                            uiState.paymentRequests.forEachIndexed { idx, req ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(req.payerLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+                                        Text(req.note, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                                        Text(
+                                            "${CurrencyConverter.format(req.amountEgp, prefs.selectedCurrency)} • ${formatRelativeTimestamp(req.createdAtMillis)}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                            color = tokens.textTertiary
+                                        )
                                     }
-                                    context.startActivity(Intent.createChooser(shareIntent, "Share zPay Request"))
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                ZPaySurfaceCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Create Payment Request", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
-                        OutlinedTextField(
-                            value = requestedAmount,
-                            onValueChange = { requestedAmount = it },
-                            label = { Text("Requested Amount (EGP)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(ZPayRadius.md)
-                        )
-                        OutlinedTextField(
-                            value = payerLabel,
-                            onValueChange = { payerLabel = it },
-                            label = { Text("From (Optional Name / @handle)") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(ZPayRadius.md)
-                        )
-                        OutlinedTextField(
-                            value = requestNote,
-                            onValueChange = { requestNote = it },
-                            label = { Text("Note") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(ZPayRadius.md)
-                        )
-                        ZPayPrimaryButton(
-                            text = "Generate Request",
-                            enabled = (requestedAmount.toDoubleOrNull() ?: 0.0) > 0.0,
-                            onClick = {
-                                val amt = requestedAmount.toDoubleOrNull() ?: return@ZPayPrimaryButton
-                                onCreateRequest(payerLabel, amt, requestNote)
-                                requestedAmount = ""
-                                payerLabel = ""
-                                requestNote = ""
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-
-            item {
-                Text("Request History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
-            }
-
-            items(uiState.paymentRequests) { req ->
-                ZPaySurfaceCard(contentPadding = PaddingValues(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(req.payerLabel, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-                            Text(req.note, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                            Text(
-                                "${CurrencyConverter.format(req.amountEgp, prefs.selectedCurrency)} • ${formatRelativeTimestamp(req.createdAtMillis)}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                color = tokens.textTertiary
-                            )
-                        }
-                        if (req.isPaid) {
-                            StatusPill("Paid", tokens.success)
-                        } else {
-                            TextButton(onClick = { onSimulateFulfill(req) }) {
-                                Text("Simulate Paid", color = tokens.accentInteractive)
+                                    if (req.isPaid) {
+                                        StatusPill("Paid", tokens.success)
+                                    } else {
+                                        TextButton(onClick = { onSimulateFulfill(req) }) {
+                                            Text("Simulate Paid", color = tokens.accentInteractive, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                }
+                                if (idx < uiState.paymentRequests.lastIndex) {
+                                    HorizontalDivider(color = tokens.separator)
+                                }
                             }
                         }
                     }

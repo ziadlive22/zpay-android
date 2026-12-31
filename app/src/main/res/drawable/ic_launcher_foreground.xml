@@ -4,11 +4,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Minimalist precision Z monogram in platinum white with a single Jade dot -->
+    <!-- Minimalist precision Z monogram in platinum ink with Glacier Cobalt accent dot -->
     <path
-        android:fillColor="#F4F6F8"
+        android:fillColor="#F4F7FC"
         android:pathData="M34,36 L74,36 L74,43 L46,65 L74,65 L74,72 L34,72 L34,65 L62,43 L34,43 Z" />
     <path
-        android:fillColor="#34C48B"
-        android:pathData="M71,39m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+        android:fillColor="#528FFF"
+        android:pathData="M71,39m-3.4,0a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0" />
 </vector>

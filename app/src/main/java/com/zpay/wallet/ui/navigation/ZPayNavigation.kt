@@ -2,23 +2,33 @@ package com.zpay.wallet.ui.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -38,8 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -102,6 +115,21 @@ object Routes {
     const val SENSOR_DIAGNOSTICS = "sensor_diagnostics"
 }
 
+private data class NavTabItem(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+    val isAccent: Boolean = false
+)
+
+private val mainTabs = listOf(
+    NavTabItem(Routes.HOME, "Home", Icons.Rounded.Home),
+    NavTabItem(Routes.WALLET, "Wallet", Icons.Rounded.AccountBalanceWallet),
+    NavTabItem(Routes.TAP, "Tap", Icons.Rounded.Contactless, isAccent = true),
+    NavTabItem(Routes.ACTIVITY, "Activity", Icons.Rounded.Insights),
+    NavTabItem(Routes.PROFILE, "Profile", Icons.Rounded.Person)
+)
+
 private val bottomBarRoutes = setOf(
     Routes.HOME,
     Routes.WALLET,
@@ -129,23 +157,7 @@ fun ZPayAppRoot(
     val showBottomBar = currentRoute in bottomBarRoutes
 
     Scaffold(
-        containerColor = tokens.bgPrimary,
-        bottomBar = {
-            if (showBottomBar) {
-                LiquidGlassBottomNavBar(
-                    currentRoute = currentRoute ?: Routes.HOME,
-                    onSelectTab = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
-                )
-            }
-        }
+        containerColor = tokens.bgPrimary
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
@@ -402,6 +414,37 @@ fun ZPayAppRoot(
                 }
             }
 
+            // Floating Liquid Glass Capsule Bar overlay with soft scroll fade scrim underneath
+            if (showBottomBar) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    tokens.bgPrimary.copy(alpha = 0.78f),
+                                    tokens.bgPrimary.copy(alpha = 0.96f)
+                                )
+                            )
+                        )
+                ) {
+                    LiquidGlassBottomNavBar(
+                        currentRoute = currentRoute ?: Routes.HOME,
+                        onSelectTab = { route ->
+                            navController.navigate(route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+            }
+
             uiState.selectedReceipt?.let { receipt ->
                 TransactionReceiptDialog(
                     transaction = receipt,
@@ -414,15 +457,20 @@ fun ZPayAppRoot(
 }
 
 /**
- * Floating Liquid Glass Capsule Tab Bar.
- * Follows Apple HIG Liquid Glass guidance: floats cleanly above scrollable content
- * with specular rim lighting and an internal tinted selection lens.
+ * Floating Liquid Glass Morphing Capsule Tab Bar (v3).
+ * Features a spring-driven internal glass selection lens that physically glides across tabs,
+ * subtle chromatic rim highlight, and tactile haptic ticks.
  */
 @Composable
 private fun LiquidGlassBottomNavBar(
     currentRoute: String,
     onSelectTab: (String) -> Unit
 ) {
+    val tokens = LocalZPayTokens.current
+    val haptic = LocalHapticFeedback.current
+    val activeIdx = mainTabs.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
+    val activeTabIsAccent = mainTabs[activeIdx].isAccent
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -434,73 +482,108 @@ private fun LiquidGlassBottomNavBar(
             modifier = Modifier.fillMaxWidth(),
             variant = LiquidGlassVariant.REGULAR,
             cornerRadius = ZPayRadius.pill,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+            contentPadding = PaddingValues(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
             ) {
-                GlassNavTab("Home", Icons.Rounded.Home, currentRoute == Routes.HOME, false, Modifier.weight(1f)) {
-                    onSelectTab(Routes.HOME)
-                }
-                GlassNavTab("Wallet", Icons.Rounded.AccountBalanceWallet, currentRoute == Routes.WALLET, false, Modifier.weight(1f)) {
-                    onSelectTab(Routes.WALLET)
-                }
-                GlassNavTab("Tap", Icons.Rounded.Contactless, currentRoute == Routes.TAP, true, Modifier.weight(1f)) {
-                    onSelectTab(Routes.TAP)
-                }
-                GlassNavTab("Activity", Icons.Rounded.Insights, currentRoute == Routes.ACTIVITY, false, Modifier.weight(1f)) {
-                    onSelectTab(Routes.ACTIVITY)
-                }
-                GlassNavTab("Profile", Icons.Rounded.Person, currentRoute == Routes.PROFILE, false, Modifier.weight(1f)) {
-                    onSelectTab(Routes.PROFILE)
+                val tabWidth = maxWidth / mainTabs.size
+                val lensOffset by animateDpAsState(
+                    targetValue = tabWidth * activeIdx,
+                    animationSpec = if (tokens.reducedMotion) {
+                        tween(0)
+                    } else {
+                        spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+                    },
+                    label = "navLensOffset"
+                )
+                val lensFill by animateColorAsState(
+                    targetValue = when {
+                        activeTabIsAccent -> tokens.accentInteractive.copy(alpha = if (tokens.isDark) 0.24f else 0.16f)
+                        tokens.isDark -> Color(0x22FFFFFF)
+                        else -> Color(0x140D1321)
+                    },
+                    animationSpec = tween(180),
+                    label = "navLensFill"
+                )
+                val lensBorder by animateColorAsState(
+                    targetValue = when {
+                        activeTabIsAccent -> tokens.accentInteractive.copy(alpha = 0.45f)
+                        tokens.isDark -> Color(0x2EFFFFFF)
+                        else -> Color(0x1A0D1321)
+                    },
+                    animationSpec = tween(180),
+                    label = "navLensBorder"
+                )
+
+                // Gliding optical selection lens
+                Box(
+                    modifier = Modifier
+                        .offset(x = lensOffset)
+                        .width(tabWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(ZPayRadius.pill))
+                        .background(lensFill)
+                        .border(0.75.dp, lensBorder, RoundedCornerShape(ZPayRadius.pill))
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    mainTabs.forEach { tab ->
+                        val selected = tab.route == currentRoute
+                        val tint by animateColorAsState(
+                            targetValue = when {
+                                selected && tab.isAccent -> tokens.accentInteractive
+                                selected -> tokens.textPrimary
+                                tab.isAccent -> tokens.accentInteractive.copy(alpha = 0.82f)
+                                else -> tokens.textTertiary
+                            },
+                            animationSpec = tween(160),
+                            label = "navTabTint"
+                        )
+                        val interactionSource = remember { MutableInteractionSource() }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(ZPayRadius.pill))
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) {
+                                    if (!selected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    onSelectTab(tab.route)
+                                }
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                tint = tint,
+                                modifier = Modifier.size(if (tab.isAccent) 23.dp else 21.dp)
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tint,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun GlassNavTab(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    isAccentTab: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val tokens = LocalZPayTokens.current
-    val activeBg = when {
-        selected && isAccentTab -> tokens.accentInteractive.copy(alpha = 0.18f)
-        selected -> tokens.textPrimary.copy(alpha = if (tokens.isDark) 0.12f else 0.08f)
-        else -> Color.Transparent
-    }
-    val tint = when {
-        selected && isAccentTab -> tokens.accentInteractive
-        selected -> tokens.textPrimary
-        isAccentTab -> tokens.accentInteractive.copy(alpha = 0.85f)
-        else -> tokens.textTertiary
-    }
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier
-            .height(52.dp)
-            .clip(RoundedCornerShape(ZPayRadius.pill))
-            .background(activeBg)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 4.dp)
-    ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1
-        )
     }
 }

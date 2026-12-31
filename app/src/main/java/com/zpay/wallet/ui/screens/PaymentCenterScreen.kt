@@ -1,6 +1,7 @@
 package com.zpay.wallet.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,11 +10,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -23,13 +27,10 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +50,18 @@ import com.zpay.wallet.data.model.DemoCatalog
 import com.zpay.wallet.data.model.TransactionCategory
 import com.zpay.wallet.data.model.TransactionType
 import com.zpay.wallet.data.repository.TransactionResult
+import com.zpay.wallet.ui.components.ZPayGlassDialog
+import com.zpay.wallet.ui.components.ZPayPillChip
+import com.zpay.wallet.ui.components.ZPayPrimaryButton
+import com.zpay.wallet.ui.components.ZPaySecondaryButton
 import com.zpay.wallet.ui.components.ZPaySurfaceCard
+import com.zpay.wallet.ui.components.ZPayTextField
 import com.zpay.wallet.ui.components.ZPayTopBar
+import com.zpay.wallet.ui.theme.LiquidGlassSurface
+import com.zpay.wallet.ui.theme.LiquidGlassVariant
 import com.zpay.wallet.ui.theme.LocalZPayTokens
+import com.zpay.wallet.ui.theme.ZPayAmbientCanvas
+import com.zpay.wallet.ui.theme.ZPayRadius
 import com.zpay.wallet.ui.theme.ZPaySpacing
 import com.zpay.wallet.ui.viewmodel.ZPayUiState
 import kotlinx.coroutines.launch
@@ -87,125 +97,140 @@ fun PaymentCenterScreen(
 
     var activePrompt by remember { mutableStateOf<PayPrompt?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(tokens.bgPrimary)
-            .statusBarsPadding()
-    ) {
-        ZPayTopBar(title = "Payment Center", onBack = onBack)
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.xs, bottom = 80.dp),
-            verticalArrangement = Arrangement.spacedBy(ZPaySpacing.md)
+    ZPayAmbientCanvas(glowCenterYFraction = 0.05f) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
-            item {
-                ZPaySurfaceCard(
-                    onClick = {
-                        activePrompt = PayPrompt(
-                            title = "QR Merchant Payment",
-                            provider = "zPay QR Terminal (Demo)",
-                            defaultAmountEgp = 225.0,
-                            type = TransactionType.OUTGOING,
-                            category = TransactionCategory.SHOPPING,
-                            referenceHint = "zpay://qr/merchant_demo_42"
-                        )
-                    }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(tokens.accentInteractive.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.QrCodeScanner, null, tint = tokens.accentInteractive, modifier = Modifier.size(24.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("QR Payment Simulation", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary, fontWeight = FontWeight.SemiBold)
-                            Text("Simulate scanning a merchant QR code", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                        }
-                    }
-                }
-            }
+            ZPayTopBar(title = "Payment Center", onBack = onBack)
 
-            item {
-                Text("Utility Bills", style = MaterialTheme.typography.titleSmall, color = tokens.textSecondary)
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    ServiceTile("Electricity", Icons.Rounded.Bolt, Modifier.weight(1f)) {
-                        activePrompt = PayPrompt("Electricity Bill", "Cairo Grid Demo", 780.0, TransactionType.BILL_PAYMENT, TransactionCategory.BILLS, "Meter #449102")
-                    }
-                    ServiceTile("Internet", Icons.Rounded.Wifi, Modifier.weight(1f)) {
-                        activePrompt = PayPrompt("Home Fiber Internet", "NileNet Fiber", 540.0, TransactionType.BILL_PAYMENT, TransactionCategory.BILLS, "Account #88320")
-                    }
-                    ServiceTile("Water", Icons.Rounded.WaterDrop, Modifier.weight(1f)) {
-                        activePrompt = PayPrompt("Water Utility", "Delta Water Demo", 195.0, TransactionType.BILL_PAYMENT, TransactionCategory.BILLS, "Bill #10294")
-                    }
-                }
-            }
-
-            item {
-                Text("Mobile Recharge", style = MaterialTheme.typography.titleSmall, color = tokens.textSecondary)
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("NovaTel", "OrbitMobile", "Pulse5G").forEach { carrier ->
-                        ServiceTile(carrier, Icons.Rounded.PhoneAndroid, Modifier.weight(1f)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = ZPaySpacing.lg, end = ZPaySpacing.lg, top = ZPaySpacing.xs, bottom = 56.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // Featured Liquid Glass QR Scan Banner
+                item {
+                    LiquidGlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = LiquidGlassVariant.REGULAR,
+                        cornerRadius = ZPayRadius.xl,
+                        contentPadding = PaddingValues(18.dp),
+                        onClick = {
                             activePrompt = PayPrompt(
-                                title = "$carrier Top-Up",
-                                provider = "$carrier Demo Carrier",
-                                defaultAmountEgp = 100.0,
-                                type = TransactionType.RECHARGE,
-                                category = TransactionCategory.RECHARGE,
-                                referenceHint = prefs.profile.phone
+                                title = "QR Merchant Payment",
+                                provider = "zPay QR Terminal (Demo)",
+                                defaultAmountEgp = 225.0,
+                                type = TransactionType.OUTGOING,
+                                category = TransactionCategory.SHOPPING,
+                                referenceHint = "zpay://qr/merchant_demo_42"
                             )
                         }
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(tokens.accentSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.QrCodeScanner, null, tint = tokens.accentInteractive, modifier = Modifier.size(24.dp))
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text("QR Payment Simulation", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
+                                Text("Simulate scanning a merchant QR terminal", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                            }
+                        }
                     }
                 }
-            }
 
-            item {
-                Text("Demo Merchants", style = MaterialTheme.typography.titleSmall, color = tokens.textSecondary)
-            }
-            items(DemoCatalog.merchants) { merchant ->
-                ZPaySurfaceCard(
-                    onClick = {
-                        activePrompt = PayPrompt(
-                            title = merchant.name,
-                            provider = "${merchant.name} • ${merchant.location}",
-                            defaultAmountEgp = merchant.suggestedAmountEgp,
-                            type = TransactionType.OUTGOING,
-                            category = merchant.category,
-                            referenceHint = merchant.tagline
-                        )
-                    },
-                    contentPadding = PaddingValues(14.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(tokens.surfaceSubtle),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.Storefront, null, tint = tokens.textPrimary, modifier = Modifier.size(20.dp))
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Utility bills", style = MaterialTheme.typography.titleSmall, color = tokens.textSecondary, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            ServiceTile("Electricity", Icons.Rounded.Bolt, Modifier.weight(1f)) {
+                                activePrompt = PayPrompt("Electricity Bill", "Cairo Grid Demo", 780.0, TransactionType.BILL_PAYMENT, TransactionCategory.BILLS, "Meter #449102")
+                            }
+                            ServiceTile("Internet", Icons.Rounded.Wifi, Modifier.weight(1f)) {
+                                activePrompt = PayPrompt("Home Fiber Internet", "NileNet Fiber", 540.0, TransactionType.BILL_PAYMENT, TransactionCategory.BILLS, "Account #88320")
+                            }
+                            ServiceTile("Water", Icons.Rounded.WaterDrop, Modifier.weight(1f)) {
+                                activePrompt = PayPrompt("Water Utility", "Delta Water Demo", 195.0, TransactionType.BILL_PAYMENT, TransactionCategory.BILLS, "Bill #10294")
+                            }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(merchant.name, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-                            Text("${merchant.tagline} • ${merchant.location}", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                    }
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Mobile recharge", style = MaterialTheme.typography.titleSmall, color = tokens.textSecondary, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            listOf("NovaTel", "OrbitMobile", "Pulse5G").forEach { carrier ->
+                                ServiceTile(carrier, Icons.Rounded.PhoneAndroid, Modifier.weight(1f)) {
+                                    activePrompt = PayPrompt(
+                                        title = "$carrier Top-Up",
+                                        provider = "$carrier Demo Carrier",
+                                        defaultAmountEgp = 100.0,
+                                        type = TransactionType.RECHARGE,
+                                        category = TransactionCategory.RECHARGE,
+                                        referenceHint = prefs.profile.phone
+                                    )
+                                }
+                            }
                         }
-                        Text(
-                            CurrencyConverter.format(merchant.suggestedAmountEgp, prefs.selectedCurrency),
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                            color = tokens.textPrimary
-                        )
+                    }
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Demo merchants", style = MaterialTheme.typography.titleSmall, color = tokens.textSecondary, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(2.dp))
+                        DemoCatalog.merchants.forEachIndexed { idx, merchant ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(ZPayRadius.md))
+                                    .clickable {
+                                        activePrompt = PayPrompt(
+                                            title = merchant.name,
+                                            provider = "${merchant.name} • ${merchant.location}",
+                                            defaultAmountEgp = merchant.suggestedAmountEgp,
+                                            type = TransactionType.OUTGOING,
+                                            category = merchant.category,
+                                            referenceHint = merchant.tagline
+                                        )
+                                    }
+                                    .padding(vertical = 12.dp, horizontal = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(tokens.surfaceElevated),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.Storefront, null, tint = tokens.accentInteractive, modifier = Modifier.size(20.dp))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(merchant.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = tokens.textPrimary)
+                                    Text("${merchant.tagline} • ${merchant.location}", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                                }
+                                Text(
+                                    CurrencyConverter.format(merchant.suggestedAmountEgp, prefs.selectedCurrency),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                    color = tokens.textPrimary
+                                )
+                            }
+                            if (idx < DemoCatalog.merchants.lastIndex) {
+                                HorizontalDivider(modifier = Modifier.padding(start = 60.dp), color = tokens.separator)
+                            }
+                        }
                     }
                 }
             }
@@ -217,58 +242,66 @@ fun PaymentCenterScreen(
         var refInput by remember(prompt) { mutableStateOf(prompt.referenceHint) }
         var error by remember(prompt) { mutableStateOf<String?>(null) }
 
-        AlertDialog(
-            onDismissRequest = { activePrompt = null },
-            title = { Text(prompt.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(prompt.provider, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                    OutlinedTextField(value = refInput, onValueChange = { refInput = it }, label = { Text("Reference / Number") }, singleLine = true)
-                    OutlinedTextField(
-                        value = amountInput,
-                        onValueChange = { amountInput = it; error = null },
-                        label = { Text("Amount (EGP)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true
+        ZPayGlassDialog(
+            title = prompt.title,
+            subtitle = prompt.provider,
+            onDismiss = { activePrompt = null }
+        ) {
+            ZPayTextField(
+                value = refInput,
+                onValueChange = { refInput = it },
+                label = "Reference / Account"
+            )
+            ZPayTextField(
+                value = amountInput,
+                onValueChange = { amountInput = it; error = null },
+                label = "Amount (EGP)",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = error != null
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("100", "250", "500").forEach { quick ->
+                    ZPayPillChip(
+                        label = "E£$quick",
+                        selected = amountInput == quick,
+                        onClick = { amountInput = quick; error = null },
+                        modifier = Modifier.weight(1f)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("100", "250", "500").forEach { quick ->
-                            FilterChip(selected = amountInput == quick, onClick = { amountInput = quick }, label = { Text("E£$quick") })
-                        }
-                    }
-                    if (error != null) {
-                        Text(error!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
-                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val amt = amountInput.toDoubleOrNull() ?: 0.0
-                    scope.launch {
-                        when (val res = onPayService(
-                            prompt.title,
-                            prompt.provider,
-                            amt,
-                            prompt.type,
-                            prompt.category,
-                            "Simulated payment ($refInput)",
-                            UUID.randomUUID().toString()
-                        )) {
-                            is TransactionResult.Success -> {
-                                activePrompt = null
-                                onOpenReceipt(res.transaction)
-                            }
-                            is TransactionResult.Failure -> error = res.reason
-                        }
-                    }
-                }) {
-                    Text("Pay (Simulated)", color = tokens.accentInteractive)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { activePrompt = null }) { Text("Cancel") }
             }
-        )
+            if (error != null) {
+                Text(error!!, color = tokens.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                ZPaySecondaryButton(text = "Cancel", onClick = { activePrompt = null }, modifier = Modifier.weight(1f))
+                ZPayPrimaryButton(
+                    text = "Pay (Demo)",
+                    useAccentTint = true,
+                    onClick = {
+                        val amt = amountInput.toDoubleOrNull() ?: 0.0
+                        scope.launch {
+                            when (val res = onPayService(
+                                prompt.title,
+                                prompt.provider,
+                                amt,
+                                prompt.type,
+                                prompt.category,
+                                "Simulated payment ($refInput)",
+                                UUID.randomUUID().toString()
+                            )) {
+                                is TransactionResult.Success -> {
+                                    activePrompt = null
+                                    onOpenReceipt(res.transaction)
+                                }
+                                is TransactionResult.Failure -> error = res.reason
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 
@@ -288,14 +321,14 @@ private fun ServiceTile(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(42.dp)
+                    .clip(CircleShape)
                     .background(tokens.surfaceSubtle),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, null, tint = tokens.textPrimary, modifier = Modifier.size(20.dp))
+                Icon(icon, null, tint = tokens.accentInteractive, modifier = Modifier.size(20.dp))
             }
-            Text(label, style = MaterialTheme.typography.labelMedium, color = tokens.textPrimary)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = tokens.textPrimary, fontWeight = FontWeight.Medium)
         }
     }
 }

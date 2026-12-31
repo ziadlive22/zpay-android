@@ -13,9 +13,10 @@ object ZPaySpacing {
 }
 
 object ZPayRadius {
-    val sm = 10.dp
-    val md = 14.dp
-    val lg = 20.dp
-    val xl = 26.dp
+    val xs = 8.dp
+    val sm = 12.dp
+    val md = 16.dp
+    val lg = 22.dp
+    val xl = 28.dp
     val pill = 999.dp
 }

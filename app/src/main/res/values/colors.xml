@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="obsidian_bg">#0A0B0D</color>
-    <color name="obsidian_surface">#121417</color>
-    <color name="jade_accent">#34C48B</color>
-    <color name="platinum_fg">#F4F6F8</color>
+    <color name="obsidian_bg">#080A0F</color>
+    <color name="obsidian_surface">#10141E</color>
+    <color name="jade_accent">#528FFF</color>
+    <color name="platinum_fg">#F4F7FC</color>
 </resources>
