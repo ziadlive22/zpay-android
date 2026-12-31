@@ -126,22 +126,25 @@ class TapMotionEngineTest {
             tNs += 20_000_000L
         }
 
-        val (_, first1) = engine.onLinearAccelerationSample(0f, 0f, 6.5f, tNs)
-        val (_, first2) = engine.onLinearAccelerationSample(0f, 0f, 0.2f, tNs + 20_000_000L)
-        assertTrue(first1 || first2)
+        val (_, f1) = engine.onLinearAccelerationSample(0f, 0f, 6.5f, tNs)
+        val (_, f2) = engine.onLinearAccelerationSample(0f, 0f, 7.0f, tNs + 20_000_000L)
+        val (_, f3) = engine.onLinearAccelerationSample(0f, 0f, 0.2f, tNs + 40_000_000L)
+        assertTrue(f1 || f2 || f3)
 
         // Re-arm within 500ms (inside 3s cooldown)
         engine.arm()
         tNs += 500_000_000L
         val (_, cd1) = engine.onLinearAccelerationSample(0f, 0f, 7.0f, tNs)
-        val (_, cd2) = engine.onLinearAccelerationSample(0f, 0f, 0.2f, tNs + 20_000_000L)
-        assertFalse("Must block tap during cooldown", cd1 || cd2)
+        val (_, cd2) = engine.onLinearAccelerationSample(0f, 0f, 7.5f, tNs + 20_000_000L)
+        val (_, cd3) = engine.onLinearAccelerationSample(0f, 0f, 0.2f, tNs + 40_000_000L)
+        assertFalse("Must block tap during cooldown", cd1 || cd2 || cd3)
 
         // After 3.5s cooldown expires
         tNs += 3_500_000_000L
         val (_, ok1) = engine.onLinearAccelerationSample(0f, 0f, 7.0f, tNs)
-        val (_, ok2) = engine.onLinearAccelerationSample(0f, 0f, 0.2f, tNs + 20_000_000L)
-        assertTrue("Tap should succeed after cooldown expires", ok1 || ok2)
+        val (_, ok2) = engine.onLinearAccelerationSample(0f, 0f, 7.5f, tNs + 20_000_000L)
+        val (_, ok3) = engine.onLinearAccelerationSample(0f, 0f, 0.2f, tNs + 40_000_000L)
+        assertTrue("Tap should succeed after cooldown expires", ok1 || ok2 || ok3)
     }
 
     @Test
